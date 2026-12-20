@@ -227,8 +227,8 @@
 
     .prayer-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 1.2vw;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 1.3vw;
       padding: 1.6vh 3vw 2.6vh;
       width: 100%;
     }
@@ -237,14 +237,14 @@
       background: var(--bg-card);
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 16px;
-      padding: 1.8vh 0.8vw;
+      padding: 1.9vh 0.9vw;
       text-align: center;
       transition: all 0.3s ease;
       box-shadow: 0 6px 18px rgba(0,0,0,0.35);
     }
 
     .prayer-card .p-name {
-      font-size: clamp(0.95rem, 1.45vw, 1.55rem);
+      font-size: clamp(1rem, 1.5vw, 1.6rem);
       color: var(--text-muted);
       text-transform: uppercase;
       font-weight: 600;
@@ -252,7 +252,7 @@
     }
 
     .prayer-card .p-time {
-      font-size: clamp(1.6rem, 2.9vw, 3.2rem);
+      font-size: clamp(1.75rem, 3.1vw, 3.4rem);
       font-weight: 800;
       color: #ffffff;
       margin-top: 6px;
@@ -297,25 +297,36 @@
       padding: 0 1.8vw;
       z-index: 2;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .marquee-wrap {
       flex: 1;
       overflow: hidden;
       white-space: nowrap;
+      position: relative;
+    }
+
+    .marquee-track {
+      display: inline-flex;
+      align-items: center;
+      width: max-content;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      animation: marquee-seamless 32s linear infinite;
     }
 
     .marquee-text {
       display: inline-block;
-      padding-left: 100%;
+      padding-right: 4rem;
       font-size: clamp(1.15rem, 1.75vw, 1.85rem);
       color: #f8fafc;
-      animation: marquee 28s linear infinite;
+      white-space: nowrap;
     }
 
-    @keyframes marquee {
-      0% { transform: translate(0, 0); }
-      100% { transform: translate(-100%, 0); }
+    @keyframes marquee-seamless {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
     }
 
     .overlay-screen {
@@ -393,7 +404,7 @@
       font-weight: 700;
     }
 
-    /* Mode compact otomatis saat panel Jumat tampil agar 7 kartu sholat tetap utuh */
+    /* Mode compact otomatis saat panel Jumat tampil agar 6 kartu sholat tetap utuh */
     body.jumat-compact header {
       padding-top: 1.2vh;
       padding-bottom: 0.4vh;
@@ -426,7 +437,7 @@
       padding: 1.1vh 0.6vw;
     }
     body.jumat-compact .prayer-card .p-time {
-      font-size: clamp(1.35rem, 2.3vw, 2.5rem);
+      font-size: clamp(1.45rem, 2.4vw, 2.6rem);
       margin-top: 3px;
     }
 
@@ -705,7 +716,7 @@
 
     @media (max-width: 960px) {
       header { padding-right: 4vw; flex-direction: column; text-align: center; gap: 8px; align-items: center; }
-      .prayer-grid { grid-template-columns: repeat(4, 1fr); }
+      .prayer-grid { grid-template-columns: repeat(3, 1fr); }
       .jumat-grid { grid-template-columns: repeat(2, 1fr); }
       .pasaran-row, .meta-row, .flyer-auto-row { grid-template-columns: 1fr; }
       .pasaran-head { display: none; }
@@ -778,10 +789,6 @@
   </main>
 
   <section class="prayer-grid" id="prayerGrid">
-    <div class="prayer-card" data-key="imsak">
-      <div class="p-name">Imsak</div>
-      <div class="p-time" id="t-imsak">--:--</div>
-    </div>
     <div class="prayer-card" data-key="subuh">
       <div class="p-name">Subuh</div>
       <div class="p-time" id="t-subuh">--:--</div>
@@ -811,8 +818,13 @@
   <footer>
     <div class="ticker-label">INFO</div>
     <div class="marquee-wrap">
-      <div class="marquee-text" id="dispTicker">
-        Luruskan dan rapatkan shaf sholat • Harap menonaktifkan atau menyetel HP ke mode senyap saat sholat berjamaah • Selamat menunaikan ibadah sholat tepat waktu.
+      <div class="marquee-track" id="marqueeTrack">
+        <span class="marquee-text" id="dispTicker">
+          Luruskan dan rapatkan shaf sholat • Harap menonaktifkan atau menyetel HP ke mode senyap saat sholat berjamaah • Selamat menunaikan ibadah sholat tepat waktu.
+        </span>
+        <span class="marquee-text" id="dispTickerDup" aria-hidden="true">
+          Luruskan dan rapatkan shaf sholat • Harap menonaktifkan atau menyetel HP ke mode senyap saat sholat berjamaah • Selamat menunaikan ibadah sholat tepat waktu.
+        </span>
       </div>
     </div>
   </footer>
@@ -839,7 +851,7 @@
     <div class="iqomah-flyer-bottom" id="iqomahFlyerBottom" aria-live="polite">
       <div class="iqomah-bottom-label" id="iqomahBottomLabel">IQOMAH DZUHUR</div>
       <div class="iqomah-bottom-timer" id="iqomahBottomTimer">05:00</div>
-      <div class="iqomah-bottom-note">Luruskan dan rapatkan shaf</div>
+      <div class="iqomah-bottom-note">Saatnya mustajab do'a</div>
     </div>
   </div>
 
@@ -847,7 +859,7 @@
     <div class="overlay-kicker" id="overlayKicker">WAKTUNYA ADZAN</div>
     <div class="overlay-title" id="overlayTitle">MAGHRIB</div>
     <div class="overlay-timer" id="overlayTimer"></div>
-    <div class="overlay-note" id="overlayNote">Luruskan dan rapatkan shaf • Ketuk layar untuk kembali</div>
+    <div class="overlay-note" id="overlayNote">Saatnya mustajab do'a • Ketuk layar untuk kembali</div>
   </div>
 
   <div class="modal-overlay" id="settingsModal">
@@ -963,7 +975,7 @@ pengumuman.mp4
     const LNG = 110.6064;
     const TZ = 7;
 
-    const CONFIG_VERSION = 5;
+    const CONFIG_VERSION = 6;
     const ADZAN_DURATION_SEC = 60;
     const SHOLAT_DIM_SEC = 15 * 60;
 
@@ -1135,10 +1147,22 @@ pengumuman.mp4
       return { day: hDay, month: hMonth, year: hYear };
     }
 
+    function syncTickerDuration() {
+      const track = document.getElementById('marqueeTrack');
+      const firstText = document.getElementById('dispTicker');
+      if (!track || !firstText) return;
+      const width = firstText.getBoundingClientRect().width || 1200;
+      const speedPxPerSec = 95;
+      const durationSec = Math.max(20, Math.min(90, Math.round(width / speedPxPerSec)));
+      track.style.animationDuration = `${durationSec}s`;
+    }
+
     function applyConfig() {
       document.getElementById('dispTitle').textContent = config.title;
       document.getElementById('dispSubtitle').textContent = config.subtitle;
       document.getElementById('dispTicker').textContent = config.ticker;
+      document.getElementById('dispTickerDup').textContent = config.ticker;
+      syncTickerDuration();
       document.getElementById('dispJumatMuadzin').textContent = config.jumatMuadzin || '-';
       document.getElementById('dispJumatNote').textContent = config.jumatNote || '';
       refreshFlyerImage(false);
@@ -1575,9 +1599,8 @@ pengumuman.mp4
       const ashar   = transit + hourAngle(asrAlt) + iht;
       const maghrib = transit + hourAngle(-0.833) + iht;
       const isya    = transit + hourAngle(-18) + iht;
-      const imsak   = subuh - (10 / 60);
 
-      return { imsak, subuh, terbit, dzuhur, ashar, maghrib, isya };
+      return { subuh, terbit, dzuhur, ashar, maghrib, isya };
     }
 
     function floatToTimeStr(val) {
@@ -1646,7 +1669,7 @@ pengumuman.mp4
       document.body.classList.toggle('jumat-compact', showJumat);
 
       const times = calculatePrayerTimes(now);
-      const keys = ['imsak', 'subuh', 'terbit', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+      const keys = ['subuh', 'terbit', 'dzuhur', 'ashar', 'maghrib', 'isya'];
       keys.forEach(k => {
         document.getElementById(`t-${k}`).textContent = floatToTimeStr(times[k]);
       });
@@ -1749,7 +1772,7 @@ pengumuman.mp4
           } else if (activePhase.mode === 'iqomah') {
             document.getElementById('overlayKicker').textContent = 'HITUNG MUNDUR IQOMAH';
             document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
-            document.getElementById('overlayNote').textContent = 'Luruskan dan rapatkan shaf • Ketuk layar untuk kembali';
+            document.getElementById('overlayNote').textContent = "Saatnya mustajab do'a • Ketuk layar untuk kembali";
           } else {
             document.getElementById('overlayKicker').textContent = 'SEDANG BERLANGSUNG';
             document.getElementById('overlayTimer').textContent = 'SHOLAT BERJAMAAH';
@@ -1789,6 +1812,7 @@ pengumuman.mp4
         : `-${ch}:${cm}:${cs}`;
     }
 
+    window.addEventListener('resize', syncTickerDuration);
     applyConfig();
     updateAll();
     setInterval(updateAll, 1000);
