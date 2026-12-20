@@ -511,6 +511,12 @@
       align-items: center;
     }
     .modal-box {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scroll-behavior: smooth;
+  padding-bottom: 36px;
       background: #0a2e23;
       border: 2px solid var(--accent-gold);
       border-radius: 14px;
