@@ -449,7 +449,7 @@
       position: fixed;
       top: 14px;
       right: 14px;
-      z-index: 205;
+      z-index: 209;
       background: rgba(245, 197, 66, 0.85);
       color: #051c14;
       border: none;
@@ -516,68 +516,64 @@
       display: none;
     }
 
-    /* Mode Iqomah: Flyer tampil berdampingan tanpa menutupi hitung mundur */
+    /* Mode Iqomah: Flyer penuh, hitung mundur di bawah menutupi tombol manual */
     .flyer-overlay.iqomah-split {
+      flex-direction: column;
       justify-content: flex-start;
       background: #020c09;
     }
     .flyer-overlay.iqomah-split .flyer-container {
-      width: 66vw;
-      height: 100vh;
+      width: 100vw;
+      height: calc(100vh - 84px);
     }
     .flyer-overlay.iqomah-split .flyer-container img {
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: calc(100vh - 84px);
       object-fit: contain;
     }
-    .flyer-overlay.iqomah-split .flyer-close {
-      right: calc(34vw + 14px);
-    }
     .flyer-overlay.iqomah-split .flyer-nav-row {
-      left: 33vw;
+      z-index: 204;
+      opacity: 0;
+      pointer-events: none;
     }
-    .iqomah-flyer-side {
+    .iqomah-flyer-bottom {
       display: none;
-      width: 34vw;
-      height: 100vh;
-      background: radial-gradient(circle at top, #0d4a36 0%, #03150f 100%);
-      border-left: 3px solid var(--accent-gold);
-      padding: 28px 22px;
-      flex-direction: column;
-      justify-content: center;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 84px;
+      background: linear-gradient(90deg, #062118, #0d4a36, #062118);
+      border-top: 3px solid var(--accent-gold);
+      padding: 0 28px;
       align-items: center;
-      text-align: center;
-      gap: 14px;
-      z-index: 206;
+      justify-content: space-between;
+      gap: 18px;
+      z-index: 208;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.65);
     }
-    .flyer-overlay.iqomah-split .iqomah-flyer-side {
+    .flyer-overlay.iqomah-split .iqomah-flyer-bottom {
       display: flex;
     }
-    .iqomah-side-kicker {
-      font-size: clamp(1rem, 1.5vw, 1.45rem);
-      color: var(--accent-gold);
+    .iqomah-bottom-label {
+      font-size: clamp(1.05rem, 1.8vw, 1.65rem);
       font-weight: 800;
-      letter-spacing: 2px;
+      color: var(--accent-gold);
+      letter-spacing: 1.5px;
       text-transform: uppercase;
+      white-space: nowrap;
     }
-    .iqomah-side-title {
-      font-size: clamp(2rem, 3.6vw, 3.4rem);
-      font-weight: 900;
-      color: #ffffff;
-      line-height: 1.05;
-    }
-    .iqomah-side-timer {
-      font-size: clamp(3.4rem, 6.6vw, 6.2rem);
+    .iqomah-bottom-timer {
+      font-size: clamp(2.1rem, 4.2vw, 3.6rem);
       font-weight: 900;
       color: #6ee7b7;
       font-variant-numeric: tabular-nums;
       line-height: 1;
     }
-    .iqomah-side-note {
-      font-size: clamp(0.95rem, 1.25vw, 1.2rem);
-      color: #cbd5e1;
-      line-height: 1.45;
-      max-width: 92%;
+    .iqomah-bottom-note {
+      font-size: clamp(0.9rem, 1.25vw, 1.15rem);
+      color: #e2e8f0;
+      text-align: right;
     }
 
     .modal-overlay {
@@ -585,7 +581,7 @@
       position: fixed;
       inset: 0;
       background: rgba(0,0,0,0.78);
-      z-index: 200;
+      z-index: 210;
       justify-content: center;
       align-items: center;
     }
@@ -666,11 +662,10 @@
       .brand, .date-box { text-align: center; }
       .brand h1 { white-space: normal; }
       .iqomah-grid { grid-template-columns: repeat(2, 1fr); }
-      .flyer-overlay.iqomah-split { flex-direction: column; }
-      .flyer-overlay.iqomah-split .flyer-container { width: 100vw; height: 62vh; }
-      .flyer-overlay.iqomah-split .iqomah-flyer-side { width: 100vw; height: 38vh; border-left: none; border-top: 3px solid var(--accent-gold); }
-      .flyer-overlay.iqomah-split .flyer-close { right: 14px; }
-      .flyer-overlay.iqomah-split .flyer-nav-row { left: 50%; bottom: calc(38vh + 10px); }
+      .iqomah-flyer-bottom { flex-direction: column; height: auto; padding: 10px 16px; gap: 4px; text-align: center; }
+      .iqomah-bottom-note { text-align: center; }
+      .flyer-overlay.iqomah-split .flyer-container { height: calc(100vh - 110px); }
+      .flyer-overlay.iqomah-split .flyer-container img { height: calc(100vh - 110px); }
     }
   </style>
 </head>
@@ -789,12 +784,11 @@
       </div>
       <div class="flyer-hint" id="flyerHint">Klik di luar gambar atau tekan tombol <strong>×</strong> / <strong>Esc</strong> untuk menutup</div>
     </div>
-    <aside class="iqomah-flyer-side" id="iqomahFlyerSide" aria-live="polite">
-      <div class="iqomah-side-kicker">HITUNG MUNDUR IQOMAH</div>
-      <div class="iqomah-side-title" id="iqomahSideTitle">DZUHUR</div>
-      <div class="iqomah-side-timer" id="iqomahSideTimer">05:00</div>
-      <div class="iqomah-side-note">Luruskan dan rapatkan shaf • Siap menunaikan sholat berjamaah</div>
-    </aside>
+    <div class="iqomah-flyer-bottom" id="iqomahFlyerBottom" aria-live="polite">
+      <div class="iqomah-bottom-label" id="iqomahBottomLabel">IQOMAH DZUHUR</div>
+      <div class="iqomah-bottom-timer" id="iqomahBottomTimer">05:00</div>
+      <div class="iqomah-bottom-note">Luruskan dan rapatkan shaf</div>
+    </div>
   </div>
 
   <div class="overlay-screen" id="overlayScreen" onclick="dismissOverlay()">
@@ -993,6 +987,7 @@ flyer2.jpeg"></textarea>
     let flyerHideTimeout = null;
     let lastFlyerSlot = -1;
     let lastIqomahFlyerKey = '';
+    let flyerLoadFailed = false;
 
     function getPasaran(date) {
       const utcDays = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
@@ -1049,6 +1044,7 @@ flyer2.jpeg"></textarea>
       config.flyerDurationSec = 20;
       currentFlyerIndex = 0;
       lastFlyerSlot = -1;
+      flyerLoadFailed = false;
       localStorage.setItem('jws_klaten_cfg', JSON.stringify(config));
       applyConfig();
       openSettings();
@@ -1094,7 +1090,9 @@ flyer2.jpeg"></textarea>
       const img = document.getElementById('flyerImage');
       const fallback = document.getElementById('flyerFallback');
       const src = getActiveFlyerSrc();
+      flyerLoadFailed = false;
       if (!src) {
+        flyerLoadFailed = true;
         img.style.display = 'none';
         fallback.style.display = 'block';
         updateFlyerNav();
@@ -1107,6 +1105,7 @@ flyer2.jpeg"></textarea>
     }
 
     function showFlyerFallback() {
+      flyerLoadFailed = true;
       document.getElementById('flyerImage').style.display = 'none';
       document.getElementById('flyerFallback').style.display = 'block';
     }
@@ -1292,7 +1291,7 @@ flyer2.jpeg"></textarea>
         .split('\n')
         .map(s => s.trim())
         .filter(Boolean);
-      config.flyerList = lines.length ? lines : defaultSettings.flyerList.slice();
+      config.flyerList = lines;
       config.flyerAuto = document.getElementById('inpFlyerAuto').checked;
 
       const days = [];
@@ -1304,6 +1303,7 @@ flyer2.jpeg"></textarea>
       config.flyerDurationSec = Math.max(5, parseInt(document.getElementById('inpFlyerDuration').value, 10) || 20);
       currentFlyerIndex = 0;
       lastFlyerSlot = -1;
+      flyerLoadFailed = false;
 
       const updatedJumat = {};
       for (const p of ['legi', 'pahing', 'pon', 'wage', 'kliwon']) {
@@ -1538,15 +1538,15 @@ flyer2.jpeg"></textarea>
 
       if (activePhase) {
         const isIqomah = activePhase.mode === 'iqomah';
-        const hasFlyers = getCleanFlyerList().length > 0;
+        const hasFlyers = getCleanFlyerList().length > 0 && !flyerLoadFailed;
 
         if (isIqomah && config.flyerAuto && hasFlyers) {
           overlay.style.display = 'none';
           overlay.classList.remove('dim-mode');
 
           flyerModal.classList.add('iqomah-split');
-          document.getElementById('iqomahSideTitle').textContent = activePhase.label;
-          document.getElementById('iqomahSideTimer').textContent = formatMMSS(activePhase.rem);
+          document.getElementById('iqomahBottomLabel').textContent = `IQOMAH ${activePhase.label}`;
+          document.getElementById('iqomahBottomTimer').textContent = formatMMSS(activePhase.rem);
 
           if (lastIqomahFlyerKey !== activePhase.key) {
             lastIqomahFlyerKey = activePhase.key;
@@ -1567,6 +1567,10 @@ flyer2.jpeg"></textarea>
             document.getElementById('overlayKicker').textContent = 'WAKTUNYA ADZAN';
             document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
             document.getElementById('overlayNote').textContent = 'Menuju hitung mundur Iqomah • Ketuk layar untuk kembali';
+          } else if (activePhase.mode === 'iqomah') {
+            document.getElementById('overlayKicker').textContent = 'HITUNG MUNDUR IQOMAH';
+            document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
+            document.getElementById('overlayNote').textContent = 'Luruskan dan rapatkan shaf • Ketuk layar untuk kembali';
           } else {
             document.getElementById('overlayKicker').textContent = 'SEDANG BERLANGSUNG';
             document.getElementById('overlayTimer').textContent = 'SHOLAT BERJAMAAH';
