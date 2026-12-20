@@ -392,7 +392,7 @@
       font-weight: 700;
     }
 
-    /* Pop-up Flyer Full Screen Tanpa Terpotong */
+    /* Pop-up Flyer / Media Full Screen Tanpa Terpotong */
     .flyer-overlay {
       display: none;
       position: fixed;
@@ -419,7 +419,8 @@
       justify-content: center;
       overflow: hidden;
     }
-    .flyer-container img {
+    .flyer-container img,
+    .flyer-container video {
       width: 100vw;
       height: 100vh;
       object-fit: contain;
@@ -432,7 +433,8 @@
       opacity: 1;
       transition: opacity 0.35s ease;
     }
-    .flyer-container img.is-fading {
+    .flyer-container img.is-fading,
+    .flyer-container video.is-fading {
       opacity: 0.12;
     }
     .flyer-empty {
@@ -525,7 +527,7 @@
       display: none;
     }
 
-    /* Mode Iqomah: Flyer penuh, hitung mundur di bawah menutupi tombol manual (dioptimalkan TV 40") */
+    /* Mode Iqomah: Media penuh, hitung mundur di bawah menutupi tombol manual (dioptimalkan TV 40") */
     .flyer-overlay.iqomah-split {
       flex-direction: column;
       justify-content: flex-start;
@@ -535,7 +537,8 @@
       width: 100vw;
       height: calc(100vh - var(--iqomah-bar-h));
     }
-    .flyer-overlay.iqomah-split .flyer-container img {
+    .flyer-overlay.iqomah-split .flyer-container img,
+    .flyer-overlay.iqomah-split .flyer-container video {
       width: 100vw;
       height: calc(100vh - var(--iqomah-bar-h));
       object-fit: contain;
@@ -674,7 +677,8 @@
       .iqomah-flyer-bottom { flex-direction: column; height: auto; padding: 10px 16px; gap: 4px; text-align: center; }
       .iqomah-bottom-note { text-align: center; }
       .flyer-overlay.iqomah-split .flyer-container { height: calc(100vh - 120px); }
-      .flyer-overlay.iqomah-split .flyer-container img { height: calc(100vh - 120px); }
+      .flyer-overlay.iqomah-split .flyer-container img,
+      .flyer-overlay.iqomah-split .flyer-container video { height: calc(100vh - 120px); }
     }
   </style>
 </head>
@@ -683,7 +687,7 @@
   <div class="top-bar"></div>
 
   <div class="controls">
-    <button class="ctrl-btn" id="btnFlyer" onclick="toggleFlyerModal()" title="Buka/Tutup Flyer Undangan">📢 Flyer</button>
+    <button class="ctrl-btn" id="btnFlyer" onclick="toggleFlyerModal()" title="Buka/Tutup Flyer atau Video">📢 Flyer</button>
     <button class="ctrl-btn" id="btnJumat" onclick="toggleJumatPreview()" title="Buka/Tutup Panel Jumat">🗓 Jumat</button>
     <button class="ctrl-btn" onclick="triggerTestIqomah()" title="Uji Hitung Mundur Iqomah">▶ Uji Iqomah</button>
     <button class="ctrl-btn" onclick="openSettings()" title="Pengaturan">⚙ Atur</button>
@@ -775,14 +779,15 @@
     </div>
   </footer>
 
-  <!-- Pop-up Flyer Undangan Kegiatan -->
+  <!-- Pop-up Flyer / Video Undangan Kegiatan -->
   <div class="flyer-overlay" id="flyerModal" onclick="handleFlyerBackdropClick(event)">
     <div class="flyer-container">
       <button class="flyer-close" onclick="closeFlyerModal()" title="Tutup Flyer">×</button>
       <img id="flyerImage" src="" alt="Flyer Undangan Kegiatan" onerror="showFlyerFallback()">
+      <video id="flyerVideo" src="" muted playsinline loop autoplay controlslist="nodownload" onerror="showFlyerFallback()" style="display: none;"></video>
       <div class="flyer-empty" id="flyerFallback" style="display: none;">
-        <h3>Belum Ada Gambar Flyer</h3>
-        <p>Letakkan file gambar flyer (misal <strong>flyer1.jpeg</strong>, <strong>flyer2.jpeg</strong>) di folder yang sama dengan <code>index.html</code>, atau atur daftarnya lewat menu <strong>⚙ Atur</strong>.</p>
+        <h3>Belum Ada Media Flyer</h3>
+        <p>Letakkan file gambar (<strong>flyer1.jpeg</strong>) atau video MP4/WebM (<strong>info.mp4</strong>) di folder yang sama dengan <code>index.html</code>, atau atur daftarnya lewat menu <strong>⚙ Atur</strong>.</p>
       </div>
       <div class="flyer-nav-row">
         <button type="button" class="flyer-nav-btn" id="btnPrevFlyer" onclick="prevFlyer()">‹ Sebelumnya</button>
@@ -791,7 +796,7 @@
         <button type="button" class="flyer-nav-btn" id="btnDownloadFlyer" onclick="downloadFlyer()">⬇ Unduh</button>
         <button type="button" class="flyer-nav-btn" id="btnPrintFlyer" onclick="printFlyer()">🖨 Cetak</button>
       </div>
-      <div class="flyer-hint" id="flyerHint">Klik di luar gambar atau tekan tombol <strong>×</strong> / <strong>Esc</strong> untuk menutup</div>
+      <div class="flyer-hint" id="flyerHint">Klik di luar media atau tekan tombol <strong>×</strong> / <strong>Esc</strong> untuk menutup</div>
     </div>
     <div class="iqomah-flyer-bottom" id="iqomahFlyerBottom" aria-live="polite">
       <div class="iqomah-bottom-label" id="iqomahBottomLabel">IQOMAH DZUHUR</div>
@@ -822,13 +827,14 @@
         <input type="text" id="inpSubtitle" placeholder="Contoh: MASJID BAITUL A'LAA Tegalmulyo, Polan, Polanharjo, Klaten">
       </div>
       <div class="form-group">
-        <label>Daftar Flyer Aktif (1 baris = 1 file/URL; awali dengan # atau // untuk menonaktifkan tanpa hapus)</label>
+        <label>Daftar Flyer / Video Aktif (1 baris = 1 file/URL gambar atau .mp4/.webm; awali # atau // untuk menonaktifkan)</label>
         <textarea id="inpFlyerList" rows="4" placeholder="flyer1.jpeg
 flyer2.jpeg
+pengumuman.mp4
 #flyer3.jpeg"></textarea>
         <label style="margin-top:8px;">
           <input type="checkbox" id="inpFlyerAuto" style="width:auto;margin-right:6px;">
-          Tampilkan flyer otomatis secara berkala (setiap hari)
+          Tampilkan flyer/video otomatis secara berkala (setiap hari)
         </label>
         <div class="flyer-auto-row">
           <div>
@@ -1024,6 +1030,19 @@ flyer2.jpeg
     let lastIqomahFlyerKey = '';
     let flyerLoadFailed = false;
 
+    function isVideoSrc(src) {
+      const clean = String(src || '').split('?')[0].toLowerCase();
+      return /\.(mp4|webm|ogg|mov)$/.test(clean);
+    }
+
+    function stopFlyerVideo() {
+      const video = document.getElementById('flyerVideo');
+      if (!video) return;
+      try {
+        video.pause();
+      } catch (e) {}
+    }
+
     function isInQuietHours(nowMin, startStr, endStr) {
       if (!startStr || !endStr) return false;
       const toMin = s => {
@@ -1124,6 +1143,8 @@ flyer2.jpeg
       const nextBtn = document.getElementById('btnNextFlyer');
       const dlBtn = document.getElementById('btnDownloadFlyer');
       const prBtn = document.getElementById('btnPrintFlyer');
+      const src = getActiveFlyerSrc();
+      const isVid = isVideoSrc(src);
 
       if (total === 0) {
         counter.textContent = '0 / 0';
@@ -1139,11 +1160,12 @@ flyer2.jpeg
       prevBtn.disabled = total <= 1;
       nextBtn.disabled = total <= 1;
       dlBtn.disabled = false;
-      prBtn.disabled = false;
+      prBtn.disabled = isVid;
     }
 
     function refreshFlyerImage(animate = true) {
       const img = document.getElementById('flyerImage');
+      const video = document.getElementById('flyerVideo');
       const fallback = document.getElementById('flyerFallback');
       const src = getActiveFlyerSrc();
       flyerLoadFailed = false;
@@ -1151,35 +1173,65 @@ flyer2.jpeg
 
       if (!src) {
         flyerLoadFailed = true;
+        stopFlyerVideo();
         img.classList.remove('is-fading');
+        video.classList.remove('is-fading');
         img.style.display = 'none';
+        video.style.display = 'none';
         fallback.style.display = 'block';
         updateFlyerNav();
         return;
       }
 
+      const isVid = isVideoSrc(src);
       fallback.style.display = 'none';
-      img.style.display = 'block';
       updateFlyerNav();
 
-      if (animate && img.getAttribute('src')) {
-        img.classList.add('is-fading');
-        flyerFadeTimeout = setTimeout(() => {
+      const applyMedia = () => {
+        if (isVid) {
+          img.style.display = 'none';
+          img.removeAttribute('src');
+          video.style.display = 'block';
+          if (video.getAttribute('src') !== src) {
+            video.src = src;
+          }
+          video.currentTime = 0;
+          video.play().catch(() => {});
+          video.classList.remove('is-fading');
+        } else {
+          stopFlyerVideo();
+          video.style.display = 'none';
+          video.removeAttribute('src');
+          img.style.display = 'block';
           img.src = src;
           img.onload = () => img.classList.remove('is-fading');
           img.classList.remove('is-fading');
-        }, 180);
+        }
+      };
+
+      const hasCurrentMedia = (img.style.display !== 'none' && img.getAttribute('src')) ||
+                              (video.style.display !== 'none' && video.getAttribute('src'));
+
+      if (animate && hasCurrentMedia) {
+        img.classList.add('is-fading');
+        video.classList.add('is-fading');
+        flyerFadeTimeout = setTimeout(applyMedia, 180);
       } else {
         img.classList.remove('is-fading');
-        img.src = src;
+        video.classList.remove('is-fading');
+        applyMedia();
       }
     }
 
     function showFlyerFallback() {
       flyerLoadFailed = true;
+      stopFlyerVideo();
       const img = document.getElementById('flyerImage');
+      const video = document.getElementById('flyerVideo');
       img.classList.remove('is-fading');
+      video.classList.remove('is-fading');
       img.style.display = 'none';
+      video.style.display = 'none';
       document.getElementById('flyerFallback').style.display = 'block';
     }
 
@@ -1196,15 +1248,19 @@ flyer2.jpeg
       btn.classList.add('active-toggle');
       flyerAutoOpened = isAuto;
       hint.innerHTML = isAuto
-        ? `Mode otomatis (${config.flyerDurationSec} detik) • Klik di luar gambar atau tekan <strong>Esc</strong> untuk menutup`
+        ? `Mode otomatis (${config.flyerDurationSec} detik) • Klik di luar media atau tekan <strong>Esc</strong> untuk menutup`
         : 'Gunakan tombol <strong>‹ Sebelumnya / Berikutnya ›</strong> atau panah keyboard • <strong>Esc</strong> untuk menutup';
 
       clearTimeout(flyerHideTimeout);
       if (isAuto) {
+        const activeSrc = getActiveFlyerSrc();
+        const durMs = (isVideoSrc(activeSrc)
+          ? Math.max(config.flyerDurationSec || 20, 45)
+          : (config.flyerDurationSec || 20)) * 1000;
         flyerHideTimeout = setTimeout(() => {
           if (modal.classList.contains('iqomah-split')) return;
           if (flyerAutoOpened) closeFlyerModal();
-        }, (config.flyerDurationSec || 20) * 1000);
+        }, durMs);
       }
     }
 
@@ -1218,8 +1274,10 @@ flyer2.jpeg
       clearTimeout(flyerHideTimeout);
       clearTimeout(flyerFadeTimeout);
       flyerAutoOpened = false;
+      stopFlyerVideo();
       const modal = document.getElementById('flyerModal');
       document.getElementById('flyerImage').classList.remove('is-fading');
+      document.getElementById('flyerVideo').classList.remove('is-fading');
       modal.classList.remove('show', 'iqomah-split');
       document.getElementById('btnFlyer').classList.remove('active-toggle');
     }
@@ -1253,9 +1311,10 @@ flyer2.jpeg
       if (!src) return;
       const list = getCleanFlyerList();
       const idx = list.length ? (((currentFlyerIndex % list.length) + list.length) % list.length) : 0;
+      const ext = isVideoSrc(src) ? 'mp4' : 'jpeg';
       const rawName = src.startsWith('data:')
-        ? `flyer-${idx + 1}.jpeg`
-        : (src.split('/').pop().split('?')[0] || `flyer-${idx + 1}.jpeg`);
+        ? `flyer-${idx + 1}.${ext}`
+        : (src.split('/').pop().split('?')[0] || `flyer-${idx + 1}.${ext}`);
 
       const link = document.createElement('a');
       link.href = src;
@@ -1267,7 +1326,7 @@ flyer2.jpeg
 
     function printFlyer() {
       const src = getActiveFlyerSrc();
-      if (!src) return;
+      if (!src || isVideoSrc(src)) return;
       const win = window.open('', '_blank', 'width=900,height=1100');
       if (!win) {
         window.print();
@@ -1632,6 +1691,7 @@ flyer2.jpeg
           }
         } else {
           if (flyerModal.classList.contains('show')) closeFlyerModal();
+          else stopFlyerVideo();
           flyerModal.classList.remove('iqomah-split');
 
           overlay.style.display = 'flex';
