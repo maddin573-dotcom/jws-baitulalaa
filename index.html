@@ -511,20 +511,18 @@
       align-items: center;
     }
     .modal-box {
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  scroll-behavior: smooth;
-  padding-bottom: 36px;
       background: #0a2e23;
       border: 2px solid var(--accent-gold);
       border-radius: 14px;
-      padding: 24px;
+      padding: 24px 24px 36px;
       width: 92%;
       max-width: 720px;
-      max-height: 90vh;
+      max-height: 88vh;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      scroll-behavior: smooth;
       color: #fff;
     }
     .modal-box h2 { color: var(--accent-gold); margin-bottom: 16px; font-size: 1.4rem; }
@@ -908,6 +906,14 @@ flyer2.jpeg"></textarea>
       return PASARAN_LIST[(idx + 5) % 5];
     }
 
+    function getUpcomingFridayDate(now) {
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const day = target.getDay();
+      const daysUntilFriday = (5 - day + 7) % 7;
+      target.setDate(target.getDate() + daysUntilFriday);
+      return target;
+    }
+
     function gregorianToHijri(date) {
       const year = date.getFullYear();
       const month = date.getMonth() + 1;
@@ -1117,18 +1123,26 @@ flyer2.jpeg"></textarea>
     });
 
     function updateJumatPanel(now) {
-      const pasaran = getPasaran(now);
+      const fridayDate = getUpcomingFridayDate(now);
+      const pasaran = getPasaran(fridayDate);
       const key = pasaran.toLowerCase();
       const petugas = config.jumatPasaran[key] || { khotib: '-', imam: '-' };
-      document.getElementById('dispJumatTitle').textContent = `Jadwal Sholat Jumat ${pasaran}`;
-      document.getElementById('dispJumatPasaran').textContent = `Jumat ${pasaran}`;
+
+      const isThursday = now.getDay() === 4;
+      const tglLabel = fridayDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+      document.getElementById('dispJumatTitle').textContent = isThursday
+        ? `Jadwal Sholat Jumat Besok (${pasaran})`
+        : `Jadwal Sholat Jumat ${pasaran}`;
+      document.getElementById('dispJumatPasaran').textContent = `Jumat ${pasaran} (${tglLabel})`;
       document.getElementById('dispJumatKhotib').textContent = petugas.khotib || '-';
       document.getElementById('dispJumatImam').textContent = petugas.imam || '-';
     }
 
     function toggleJumatPreview() {
-      const isFriday = new Date().getDay() === 5;
-      const currentlyShown = jumatOverride !== null ? jumatOverride : isFriday;
+      const day = new Date().getDay();
+      const isJumatWindow = day === 4 || day === 5;
+      const currentlyShown = jumatOverride !== null ? jumatOverride : isJumatWindow;
       jumatOverride = !currentlyShown;
       updateAll();
     }
@@ -1309,7 +1323,7 @@ flyer2.jpeg"></textarea>
       const pasaran = getPasaran(now);
       document.getElementById('dateMasehi').textContent = `${now.toLocaleDateString('id-ID', masehiOpts)} (${pasaran})`;
 
-      const hijriOffsetDays = config.hijriOffset || 0; // ubah ke -1, 0, atau +1 jika perlu
+      const hijriOffsetDays = config.hijriOffset || 0;
       const hijriDate = new Date(now.getTime() + hijriOffsetDays * 86400000);
 
       try {
@@ -1338,8 +1352,10 @@ flyer2.jpeg"></textarea>
       updateDates(now);
       updateJumatPanel(now);
 
-      const isFriday = now.getDay() === 5;
-      const showJumat = jumatOverride !== null ? jumatOverride : isFriday;
+      const day = now.getDay();
+      const isFriday = day === 5;
+      const isJumatWindow = day === 4 || day === 5;
+      const showJumat = jumatOverride !== null ? jumatOverride : isJumatWindow;
       document.getElementById('jumatPanel').classList.toggle('visible', showJumat);
       document.getElementById('btnJumat').classList.toggle('active-toggle', showJumat);
 
