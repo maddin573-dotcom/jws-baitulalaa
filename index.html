@@ -867,7 +867,7 @@
       <div class="iqomah-bottom-label" id="iqomahBottomLabel">IQOMAH DZUHUR</div>
       <div class="iqomah-bottom-timer" id="iqomahBottomTimer">05:00</div>
       <div class="iqomah-bottom-note">
-        Saatnya mustajab do'a (HR. Abu Dawud & at-Tirmidzi) • Ketuk layar untuk kembali
+        Saatnya mustajab do'a (HR. Abu Dawud & at-Tirmidzi)
         <span class="iqomah-hadith-ar">الدُّعَاءُ لاَ يُرَدُّ بَيْنَ الأَذَانِ وَالإِقَامَةِ</span>
       </div>
     </div>
@@ -877,7 +877,7 @@
     <div class="overlay-kicker" id="overlayKicker">WAKTUNYA ADZAN</div>
     <div class="overlay-title" id="overlayTitle">MAGHRIB</div>
     <div class="overlay-timer" id="overlayTimer"></div>
-    <div class="overlay-note" id="overlayNote">Saatnya mustajab do'a • Ketuk layar untuk kembali</div>
+    <div class="overlay-note" id="overlayNote">Saatnya mustajab do'a</div>
   </div>
 
   <div class="modal-overlay" id="settingsModal">
@@ -993,7 +993,7 @@ pengumuman.mp4
     const LNG = 110.6064;
     const TZ = 7;
 
-    const CONFIG_VERSION = 8;
+    const CONFIG_VERSION = 9;
     const ADZAN_DURATION_SEC = 60;
     const SHOLAT_DIM_SEC = 15 * 60;
 
@@ -1786,17 +1786,17 @@ pengumuman.mp4
           if (activePhase.mode === 'adzan') {
             document.getElementById('overlayKicker').textContent = 'WAKTUNYA ADZAN';
             document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
-            document.getElementById('overlayNote').textContent = 'Menuju hitung mundur Iqomah • Ketuk layar untuk kembali';
+            document.getElementById('overlayNote').textContent = 'Menuju hitung mundur Iqomah';
           } else if (activePhase.mode === 'iqomah') {
             document.getElementById('overlayKicker').textContent = 'HITUNG MUNDUR IQOMAH';
             document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
             document.getElementById('overlayNote').innerHTML =
-              "Saatnya mustajab do'a (HR. Abu Dawud & at-Tirmidzi) • Ketuk layar untuk kembali" +
+              "Saatnya mustajab do'a (HR. Abu Dawud & at-Tirmidzi)" +
               '<span class="overlay-hadith-ar">الدُّعَاءُ لاَ يُرَدُّ بَيْنَ الأَذَانِ وَالإِقَامَةِ</span>';
           } else {
             document.getElementById('overlayKicker').textContent = 'SEDANG BERLANGSUNG';
             document.getElementById('overlayTimer').textContent = 'SHOLAT BERJAMAAH';
-            document.getElementById('overlayNote').textContent = 'Mohon senyapkan ponsel • Ketuk layar untuk kembali';
+            document.getElementById('overlayNote').textContent = 'Mohon senyapkan ponsel';
           }
         }
       } else {
