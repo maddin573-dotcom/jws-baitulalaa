@@ -802,7 +802,7 @@
     <div class="modal-box">
       <h2>Pengaturan Tampilan TV</h2>
       <button type="button" class="ctrl-btn" style="margin-bottom:12px;" onclick="resetFlyerDefaults()">
-        ↺ Reset Flyer (flyer1 & flyer2)
+        ↺ Reset Flyer (flyer1 &amp; flyer2)
       </button>
       <div class="form-group">
         <label>Judul / Nama Masjid / Mushola</label>
@@ -814,17 +814,11 @@
       </div>
       <div class="form-group">
         <label>Daftar Flyer Aktif (1 baris = 1 file/URL; awali dengan # atau // untuk menonaktifkan tanpa hapus)</label>
-        <textarea id="inpFlyerList" rows="4" placeholder="flyer1.jpeg
-flyer2.jpeg
-#flyer3.jpeg"></textarea>
+        <textarea id="inpFlyerList" rows="4" placeholder="flyer1.jpeg&#10;flyer2.jpeg&#10;#flyer3.jpeg"></textarea>
         <label style="margin-top:8px;">
           <input type="checkbox" id="inpFlyerAuto" style="width:auto;margin-right:6px;">
-          Tampilkan flyer otomatis secara berkala
+          Tampilkan flyer otomatis secara berkala (setiap hari)
         </label>
-        <div class="flyer-auto-row" style="margin-top:6px;">
-          <label><input type="checkbox" id="flyer-day-5" style="width:auto;margin-right:6px;"> Muncul hari Jumat</label>
-          <label><input type="checkbox" id="flyer-day-0" style="width:auto;margin-right:6px;"> Muncul hari Ahad</label>
-        </div>
         <div class="flyer-auto-row">
           <div>
             <label>Interval Muncul (Menit)</label>
@@ -837,7 +831,7 @@ flyer2.jpeg
         </div>
       </div>
       <div class="form-group">
-        <label>Jadwal Khotib & Imam Jumat per Pasaran</label>
+        <label>Jadwal Khotib &amp; Imam Jumat per Pasaran</label>
         <div class="pasaran-row">
           <span class="pasaran-head">Pasaran</span>
           <span class="pasaran-head">Khotib</span>
@@ -870,7 +864,7 @@ flyer2.jpeg
         </div>
       </div>
       <div class="form-group">
-        <label>Muadzin Jumat & Catatan</label>
+        <label>Muadzin Jumat &amp; Catatan</label>
         <div class="meta-row"><span class="pasaran-label">Muadzin</span><input type="text" id="inpJumatMuadzin"></div>
         <div class="meta-row"><span class="pasaran-label">Catatan</span><input type="text" id="inpJumatNote"></div>
       </div>
@@ -904,7 +898,7 @@ flyer2.jpeg
     const LNG = 110.6064;
     const TZ = 7;
 
-    const CONFIG_VERSION = 2; // Naikkan angka ini saat ingin memaksa TV sinkron dengan defaultSettings
+    const CONFIG_VERSION = 3;
     const ADZAN_DURATION_SEC = 60;
     const SHOLAT_DIM_SEC = 15 * 60;
 
@@ -927,7 +921,7 @@ flyer2.jpeg
         "flyer2.jpeg"
       ],
       flyerAuto: true,
-      flyerDays: [0, 5],
+      flyerDays: [0, 1, 2, 3, 4, 5, 6],
       flyerIntervalMin: 5,
       flyerDurationSec: 20,
       ticker: "Luruskan dan rapatkan shaf sholat • Harap menonaktifkan atau menyetel HP ke mode senyap saat sholat berjamaah • Selamat menunaikan ibadah sholat tepat waktu.",
@@ -983,7 +977,7 @@ flyer2.jpeg
       cfg.iqomah = Object.assign({}, defaultSettings.iqomah, saved.iqomah || {});
       cfg.jumatPasaran = normalizeJumatPasaran(saved.jumatPasaran);
       cfg.flyerList = Array.isArray(saved.flyerList) ? saved.flyerList.slice() : defaultSettings.flyerList.slice();
-      cfg.flyerDays = Array.isArray(saved.flyerDays) ? saved.flyerDays.slice() : defaultSettings.flyerDays.slice();
+      cfg.flyerDays = [0, 1, 2, 3, 4, 5, 6];
       cfg.flyerAuto = typeof saved.flyerAuto === 'boolean' ? saved.flyerAuto : defaultSettings.flyerAuto;
       cfg.hijriOffset = typeof saved.hijriOffset === 'number' ? saved.hijriOffset : 0;
       cfg.flyerIntervalMin = Math.max(1, parseInt(saved.flyerIntervalMin, 10) || defaultSettings.flyerIntervalMin);
@@ -1000,7 +994,7 @@ flyer2.jpeg
     let currentFlyerIndex = 0;
     let flyerAutoOpened = false;
     let flyerHideTimeout = null;
-    let lastFlyerSlot = -1;
+    let lastFlyerAutoAt = 0;
     let lastIqomahFlyerKey = '';
     let flyerLoadFailed = false;
 
@@ -1055,11 +1049,11 @@ flyer2.jpeg
       config.version = CONFIG_VERSION;
       config.flyerList = defaultSettings.flyerList.slice();
       config.flyerAuto = true;
-      config.flyerDays = [0, 5];
+      config.flyerDays = [0, 1, 2, 3, 4, 5, 6];
       config.flyerIntervalMin = 5;
       config.flyerDurationSec = 20;
       currentFlyerIndex = 0;
-      lastFlyerSlot = -1;
+      lastFlyerAutoAt = 0;
       flyerLoadFailed = false;
       localStorage.setItem('jws_klaten_cfg', JSON.stringify(config));
       applyConfig();
@@ -1228,7 +1222,7 @@ flyer2.jpeg
           </style>
         </head>
         <body>
-          <img src="${src.replace(/"/g, '"')}" onload="setTimeout(() => { window.print(); window.close(); }, 200);">
+          <img src="${src.replace(/"/g, '&quot;')}" onload="setTimeout(() => { window.print(); window.close(); }, 200);">
         </body>
         </html>
       `);
@@ -1277,8 +1271,6 @@ flyer2.jpeg
       document.getElementById('inpSubtitle').value = config.subtitle;
       document.getElementById('inpFlyerList').value = (config.flyerList || []).join('\n');
       document.getElementById('inpFlyerAuto').checked = Boolean(config.flyerAuto);
-      document.getElementById('flyer-day-5').checked = config.flyerDays.includes(5);
-      document.getElementById('flyer-day-0').checked = config.flyerDays.includes(0);
       document.getElementById('inpFlyerInterval').value = config.flyerIntervalMin || 5;
       document.getElementById('inpFlyerDuration').value = config.flyerDurationSec || 20;
       for (const p of ['legi', 'pahing', 'pon', 'wage', 'kliwon']) {
@@ -1312,16 +1304,12 @@ flyer2.jpeg
         .filter(Boolean);
       config.flyerList = lines;
       config.flyerAuto = document.getElementById('inpFlyerAuto').checked;
-
-      const days = [];
-      if (document.getElementById('flyer-day-5').checked) days.push(5);
-      if (document.getElementById('flyer-day-0').checked) days.push(0);
-      config.flyerDays = days;
+      config.flyerDays = [0, 1, 2, 3, 4, 5, 6];
 
       config.flyerIntervalMin = Math.max(1, parseInt(document.getElementById('inpFlyerInterval').value, 10) || 5);
       config.flyerDurationSec = Math.max(5, parseInt(document.getElementById('inpFlyerDuration').value, 10) || 20);
       currentFlyerIndex = 0;
-      lastFlyerSlot = -1;
+      lastFlyerAutoAt = 0;
       flyerLoadFailed = false;
 
       const updatedJumat = {};
@@ -1601,18 +1589,12 @@ flyer2.jpeg
         flyerModal.classList.remove('iqomah-split');
 
         const safeForAutoFlyer = diffSec > 120;
-        if (config.flyerAuto && safeForAutoFlyer) {
-          const activeDays = Array.isArray(config.flyerDays) ? config.flyerDays : [0, 5];
-          const isFlyerDay = activeDays.includes(now.getDay());
-          const intervalSec = (config.flyerIntervalMin || 5) * 60;
-          const slot = Math.floor(nowSec / intervalSec);
-          const posInSlot = nowSec % intervalSec;
-          const durSec = config.flyerDurationSec || 20;
+        const intervalMs = (config.flyerIntervalMin || 5) * 60 * 1000;
+        const flyerModalOpen = flyerModal.classList.contains('show') && !flyerModal.classList.contains('iqomah-split');
 
-          if (isFlyerDay && slot !== lastFlyerSlot && posInSlot < durSec && !flyerModal.classList.contains('show')) {
-            lastFlyerSlot = slot;
-            openFlyerModal(true);
-          }
+        if (config.flyerAuto && safeForAutoFlyer && !flyerModalOpen && (Date.now() - lastFlyerAutoAt) >= intervalMs) {
+          lastFlyerAutoAt = Date.now();
+          openFlyerModal(true);
         }
       }
 
