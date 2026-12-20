@@ -813,9 +813,10 @@
         <input type="text" id="inpSubtitle" placeholder="Contoh: MASJID BAITUL A'LAA Tegalmulyo, Polan, Polanharjo, Klaten">
       </div>
       <div class="form-group">
-        <label>Daftar Flyer Undangan (satu nama file/URL per baris)</label>
-        <textarea id="inpFlyerList" rows="3" placeholder="flyer1.jpeg
-flyer2.jpeg"></textarea>
+        <label>Daftar Flyer Aktif (1 baris = 1 file/URL; awali dengan # atau // untuk menonaktifkan tanpa hapus)</label>
+        <textarea id="inpFlyerList" rows="4" placeholder="flyer1.jpeg
+flyer2.jpeg
+#flyer3.jpeg"></textarea>
         <label style="margin-top:8px;">
           <input type="checkbox" id="inpFlyerAuto" style="width:auto;margin-right:6px;">
           Tampilkan flyer otomatis secara berkala
@@ -903,6 +904,7 @@ flyer2.jpeg"></textarea>
     const LNG = 110.6064;
     const TZ = 7;
 
+    const CONFIG_VERSION = 2; // Naikkan angka ini saat ingin memaksa TV sinkron dengan defaultSettings
     const ADZAN_DURATION_SEC = 60;
     const SHOLAT_DIM_SEC = 15 * 60;
 
@@ -917,6 +919,7 @@ flyer2.jpeg"></textarea>
     ];
 
     const defaultSettings = {
+      version: CONFIG_VERSION,
       title: "JADWAL SHOLAT WILAYAH KLATEN",
       subtitle: "MASJID BAITUL A'LAA Tegalmulyo, Polan, Polanharjo, Kabupaten Klaten, Jawa Tengah • WIB",
       flyerList: [
@@ -966,17 +969,29 @@ flyer2.jpeg"></textarea>
       return out;
     }
 
-    let config = JSON.parse(localStorage.getItem('jws_klaten_cfg')) || defaultSettings;
-    config.iqomah = Object.assign({}, defaultSettings.iqomah, config.iqomah || {});
-    config.jumatPasaran = normalizeJumatPasaran(config.jumatPasaran);
-    if (!Array.isArray(config.flyerList) || config.flyerList.length === 0) {
-      config.flyerList = defaultSettings.flyerList.slice();
+    function loadConfig() {
+      const saved = JSON.parse(localStorage.getItem('jws_klaten_cfg') || 'null');
+      if (!saved || (saved.version || 1) < CONFIG_VERSION) {
+        return Object.assign({}, defaultSettings, {
+          iqomah: Object.assign({}, defaultSettings.iqomah),
+          jumatPasaran: normalizeJumatPasaran(defaultSettings.jumatPasaran),
+          flyerList: defaultSettings.flyerList.slice(),
+          flyerDays: defaultSettings.flyerDays.slice()
+        });
+      }
+      const cfg = Object.assign({}, defaultSettings, saved);
+      cfg.iqomah = Object.assign({}, defaultSettings.iqomah, saved.iqomah || {});
+      cfg.jumatPasaran = normalizeJumatPasaran(saved.jumatPasaran);
+      cfg.flyerList = Array.isArray(saved.flyerList) ? saved.flyerList.slice() : defaultSettings.flyerList.slice();
+      cfg.flyerDays = Array.isArray(saved.flyerDays) ? saved.flyerDays.slice() : defaultSettings.flyerDays.slice();
+      cfg.flyerAuto = typeof saved.flyerAuto === 'boolean' ? saved.flyerAuto : defaultSettings.flyerAuto;
+      cfg.hijriOffset = typeof saved.hijriOffset === 'number' ? saved.hijriOffset : 0;
+      cfg.flyerIntervalMin = Math.max(1, parseInt(saved.flyerIntervalMin, 10) || defaultSettings.flyerIntervalMin);
+      cfg.flyerDurationSec = Math.max(5, parseInt(saved.flyerDurationSec, 10) || defaultSettings.flyerDurationSec);
+      return cfg;
     }
-    if (typeof config.flyerAuto !== 'boolean') config.flyerAuto = defaultSettings.flyerAuto;
-    if (!Array.isArray(config.flyerDays)) config.flyerDays = defaultSettings.flyerDays.slice();
-    if (typeof config.hijriOffset !== 'number') config.hijriOffset = 0;
-    config.flyerIntervalMin = Math.max(1, parseInt(config.flyerIntervalMin, 10) || defaultSettings.flyerIntervalMin);
-    config.flyerDurationSec = Math.max(5, parseInt(config.flyerDurationSec, 10) || defaultSettings.flyerDurationSec);
+
+    let config = loadConfig();
 
     let jumatOverride = null;
     let manualDismissKey = null;
@@ -1037,7 +1052,8 @@ flyer2.jpeg"></textarea>
     }
 
     function resetFlyerDefaults() {
-      config.flyerList = ['flyer1.jpeg', 'flyer2.jpeg'];
+      config.version = CONFIG_VERSION;
+      config.flyerList = defaultSettings.flyerList.slice();
       config.flyerAuto = true;
       config.flyerDays = [0, 5];
       config.flyerIntervalMin = 5;
@@ -1051,7 +1067,9 @@ flyer2.jpeg"></textarea>
     }
 
     function getCleanFlyerList() {
-      return (config.flyerList || []).map(s => String(s || '').trim()).filter(Boolean);
+      return (config.flyerList || [])
+        .map(s => String(s || '').trim())
+        .filter(s => s && !s.startsWith('#') && !s.startsWith('//'));
     }
 
     function getActiveFlyerSrc() {
@@ -1284,6 +1302,7 @@ flyer2.jpeg"></textarea>
     }
 
     function saveSettings() {
+      config.version = CONFIG_VERSION;
       config.title = document.getElementById('inpTitle').value.trim() || defaultSettings.title;
       config.subtitle = document.getElementById('inpSubtitle').value.trim() || defaultSettings.subtitle;
 
