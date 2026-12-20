@@ -46,6 +46,7 @@
       align-items: flex-start;
       gap: 2vw;
       padding: 2vh 4vw 0.8vh;
+      padding-right: clamp(140px, 18vw, 310px);
     }
 
     .brand {
@@ -370,8 +371,8 @@
       top: 14px;
       right: 14px;
       display: flex;
-      gap: 8px;
-      opacity: 0.3;
+      gap: 6px;
+      opacity: 0.18;
       transition: opacity 0.3s;
       z-index: 140;
     }
@@ -381,8 +382,8 @@
       color: #fff;
       border: 1px solid rgba(255,255,255,0.3);
       border-radius: 8px;
-      padding: 7px 13px;
-      font-size: 0.95rem;
+      padding: 5px 10px;
+      font-size: 0.82rem;
       cursor: pointer;
     }
     .ctrl-btn:hover { background: var(--accent-gold); color: #000; }
@@ -392,7 +393,44 @@
       font-weight: 700;
     }
 
-    /* Pop-up Flyer / Media Full Screen Tanpa Terpotong */
+    /* Mode compact otomatis saat panel Jumat tampil agar 7 kartu sholat tetap utuh */
+    body.jumat-compact header {
+      padding-top: 1.2vh;
+      padding-bottom: 0.4vh;
+    }
+    body.jumat-compact .clock {
+      font-size: clamp(3.1rem, 7.2vw, 7.4rem);
+    }
+    body.jumat-compact main {
+      gap: 0.9vh;
+    }
+    body.jumat-compact .countdown-banner {
+      padding: 0.6vh 2vw;
+      font-size: clamp(0.95rem, 1.45vw, 1.55rem);
+    }
+    body.jumat-compact .jumat-panel {
+      padding: 0.8vh 1.5vw;
+    }
+    body.jumat-compact .jumat-header {
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+    }
+    body.jumat-compact .jumat-item {
+      padding: 5px 10px;
+    }
+    body.jumat-compact .prayer-grid {
+      padding: 0.9vh 2.5vw 1.4vh;
+      gap: 0.9vw;
+    }
+    body.jumat-compact .prayer-card {
+      padding: 1.1vh 0.6vw;
+    }
+    body.jumat-compact .prayer-card .p-time {
+      font-size: clamp(1.35rem, 2.3vw, 2.5rem);
+      margin-top: 3px;
+    }
+
+    /* Pop-up Flyer / Video Full Screen Tanpa Terpotong */
     .flyer-overlay {
       display: none;
       position: fixed;
@@ -666,11 +704,11 @@
     .btn-cancel { background: #334155; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; }
 
     @media (max-width: 960px) {
+      header { padding-right: 4vw; flex-direction: column; text-align: center; gap: 8px; align-items: center; }
       .prayer-grid { grid-template-columns: repeat(4, 1fr); }
       .jumat-grid { grid-template-columns: repeat(2, 1fr); }
       .pasaran-row, .meta-row, .flyer-auto-row { grid-template-columns: 1fr; }
       .pasaran-head { display: none; }
-      header { flex-direction: column; text-align: center; gap: 8px; align-items: center; }
       .brand, .date-box { text-align: center; }
       .brand h1 { white-space: normal; }
       .iqomah-grid { grid-template-columns: repeat(2, 1fr); }
@@ -925,7 +963,7 @@ pengumuman.mp4
     const LNG = 110.6064;
     const TZ = 7;
 
-    const CONFIG_VERSION = 4;
+    const CONFIG_VERSION = 5;
     const ADZAN_DURATION_SEC = 60;
     const SHOLAT_DIM_SEC = 15 * 60;
 
@@ -1564,7 +1602,11 @@ pengumuman.mp4
     function updateDates(now) {
       const masehiOpts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
       const pasaran = getPasaran(now);
-      document.getElementById('dateMasehi').textContent = `${now.toLocaleDateString('id-ID', masehiOpts)} (${pasaran})`;
+      let masehiStr = now.toLocaleDateString('id-ID', masehiOpts);
+      if (now.getDay() === 0) {
+        masehiStr = masehiStr.replace(/^minggu,/i, 'Ahad,');
+      }
+      document.getElementById('dateMasehi').textContent = `${masehiStr} (${pasaran})`;
 
       const hijriOffsetDays = config.hijriOffset || 0;
       const hijriDate = new Date(now.getTime() + hijriOffsetDays * 86400000);
@@ -1601,6 +1643,7 @@ pengumuman.mp4
       const showJumat = jumatOverride !== null ? jumatOverride : isJumatWindow;
       document.getElementById('jumatPanel').classList.toggle('visible', showJumat);
       document.getElementById('btnJumat').classList.toggle('active-toggle', showJumat);
+      document.body.classList.toggle('jumat-compact', showJumat);
 
       const times = calculatePrayerTimes(now);
       const keys = ['imsak', 'subuh', 'terbit', 'dzuhur', 'ashar', 'maghrib', 'isya'];
