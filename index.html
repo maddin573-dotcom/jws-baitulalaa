@@ -372,7 +372,7 @@
       gap: 8px;
       opacity: 0.3;
       transition: opacity 0.3s;
-      z-index: 160;
+      z-index: 140;
     }
     .controls:hover { opacity: 1; }
     .ctrl-btn {
@@ -516,6 +516,70 @@
       display: none;
     }
 
+    /* Mode Iqomah: Flyer tampil berdampingan tanpa menutupi hitung mundur */
+    .flyer-overlay.iqomah-split {
+      justify-content: flex-start;
+      background: #020c09;
+    }
+    .flyer-overlay.iqomah-split .flyer-container {
+      width: 66vw;
+      height: 100vh;
+    }
+    .flyer-overlay.iqomah-split .flyer-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .flyer-overlay.iqomah-split .flyer-close {
+      right: calc(34vw + 14px);
+    }
+    .flyer-overlay.iqomah-split .flyer-nav-row {
+      left: 33vw;
+    }
+    .iqomah-flyer-side {
+      display: none;
+      width: 34vw;
+      height: 100vh;
+      background: radial-gradient(circle at top, #0d4a36 0%, #03150f 100%);
+      border-left: 3px solid var(--accent-gold);
+      padding: 28px 22px;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      z-index: 206;
+    }
+    .flyer-overlay.iqomah-split .iqomah-flyer-side {
+      display: flex;
+    }
+    .iqomah-side-kicker {
+      font-size: clamp(1rem, 1.5vw, 1.45rem);
+      color: var(--accent-gold);
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .iqomah-side-title {
+      font-size: clamp(2rem, 3.6vw, 3.4rem);
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.05;
+    }
+    .iqomah-side-timer {
+      font-size: clamp(3.4rem, 6.6vw, 6.2rem);
+      font-weight: 900;
+      color: #6ee7b7;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .iqomah-side-note {
+      font-size: clamp(0.95rem, 1.25vw, 1.2rem);
+      color: #cbd5e1;
+      line-height: 1.45;
+      max-width: 92%;
+    }
+
     .modal-overlay {
       display: none;
       position: fixed;
@@ -602,6 +666,11 @@
       .brand, .date-box { text-align: center; }
       .brand h1 { white-space: normal; }
       .iqomah-grid { grid-template-columns: repeat(2, 1fr); }
+      .flyer-overlay.iqomah-split { flex-direction: column; }
+      .flyer-overlay.iqomah-split .flyer-container { width: 100vw; height: 62vh; }
+      .flyer-overlay.iqomah-split .iqomah-flyer-side { width: 100vw; height: 38vh; border-left: none; border-top: 3px solid var(--accent-gold); }
+      .flyer-overlay.iqomah-split .flyer-close { right: 14px; }
+      .flyer-overlay.iqomah-split .flyer-nav-row { left: 50%; bottom: calc(38vh + 10px); }
     }
   </style>
 </head>
@@ -720,6 +789,12 @@
       </div>
       <div class="flyer-hint" id="flyerHint">Klik di luar gambar atau tekan tombol <strong>×</strong> / <strong>Esc</strong> untuk menutup</div>
     </div>
+    <aside class="iqomah-flyer-side" id="iqomahFlyerSide" aria-live="polite">
+      <div class="iqomah-side-kicker">HITUNG MUNDUR IQOMAH</div>
+      <div class="iqomah-side-title" id="iqomahSideTitle">DZUHUR</div>
+      <div class="iqomah-side-timer" id="iqomahSideTimer">05:00</div>
+      <div class="iqomah-side-note">Luruskan dan rapatkan shaf • Siap menunaikan sholat berjamaah</div>
+    </aside>
   </div>
 
   <div class="overlay-screen" id="overlayScreen" onclick="dismissOverlay()">
@@ -917,6 +992,7 @@ flyer2.jpeg"></textarea>
     let flyerAutoOpened = false;
     let flyerHideTimeout = null;
     let lastFlyerSlot = -1;
+    let lastIqomahFlyerKey = '';
 
     function getPasaran(date) {
       const utcDays = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
@@ -1054,6 +1130,7 @@ flyer2.jpeg"></textarea>
       clearTimeout(flyerHideTimeout);
       if (isAuto) {
         flyerHideTimeout = setTimeout(() => {
+          if (modal.classList.contains('iqomah-split')) return;
           if (flyerAutoOpened) closeFlyerModal();
         }, (config.flyerDurationSec || 20) * 1000);
       }
@@ -1068,7 +1145,7 @@ flyer2.jpeg"></textarea>
     function closeFlyerModal() {
       clearTimeout(flyerHideTimeout);
       flyerAutoOpened = false;
-      document.getElementById('flyerModal').classList.remove('show');
+      document.getElementById('flyerModal').classList.remove('show', 'iqomah-split');
       document.getElementById('btnFlyer').classList.remove('active-toggle');
     }
 
@@ -1265,7 +1342,8 @@ flyer2.jpeg"></textarea>
       const now = new Date();
       const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
       manualDismissKey = null;
-      testOverrideStartSec = nowSec;
+      lastIqomahFlyerKey = '';
+      testOverrideStartSec = nowSec - ADZAN_DURATION_SEC;
       updateAll();
     }
 
@@ -1446,29 +1524,61 @@ flyer2.jpeg"></textarea>
       const banner = document.getElementById('countdownBanner');
       const flyerModal = document.getElementById('flyerModal');
 
-      if (activePhase) {
-        if (flyerModal.classList.contains('show')) closeFlyerModal();
-        overlay.style.display = 'flex';
-        overlay.dataset.activeKey = activePhase.key;
-        overlay.classList.toggle('dim-mode', activePhase.mode === 'sholat');
+      let next = targets.find(t => t.sec > nowSec);
+      let diffSec = 0;
+      if (!next) {
+        const tomorrow = new Date(now);
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const tomTimes = calculatePrayerTimes(tomorrow);
+        next = { key: 'subuh', label: 'Subuh', sec: floatToSeconds(tomTimes.subuh) };
+        diffSec = (86400 - nowSec) + next.sec;
+      } else {
+        diffSec = next.sec - nowSec;
+      }
 
-        document.getElementById('overlayTitle').textContent = activePhase.label;
-        if (activePhase.mode === 'adzan') {
-          document.getElementById('overlayKicker').textContent = 'WAKTUNYA ADZAN';
-          document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
-          document.getElementById('overlayNote').textContent = 'Menuju hitung mundur Iqomah • Ketuk layar untuk kembali';
-        } else if (activePhase.mode === 'iqomah') {
-          document.getElementById('overlayKicker').textContent = 'HITUNG MUNDUR IQOMAH';
-          document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
-          document.getElementById('overlayNote').textContent = 'Luruskan dan rapatkan shaf • Ketuk layar untuk kembali';
+      if (activePhase) {
+        const isIqomah = activePhase.mode === 'iqomah';
+        const hasFlyers = getCleanFlyerList().length > 0;
+
+        if (isIqomah && config.flyerAuto && hasFlyers) {
+          overlay.style.display = 'none';
+          overlay.classList.remove('dim-mode');
+
+          flyerModal.classList.add('iqomah-split');
+          document.getElementById('iqomahSideTitle').textContent = activePhase.label;
+          document.getElementById('iqomahSideTimer').textContent = formatMMSS(activePhase.rem);
+
+          if (lastIqomahFlyerKey !== activePhase.key) {
+            lastIqomahFlyerKey = activePhase.key;
+            if (!flyerModal.classList.contains('show')) {
+              openFlyerModal(true);
+            }
+          }
         } else {
-          document.getElementById('overlayKicker').textContent = 'SEDANG BERLANGSUNG';
-          document.getElementById('overlayTimer').textContent = 'SHOLAT BERJAMAAH';
-          document.getElementById('overlayNote').textContent = 'Mohon senyapkan ponsel • Ketuk layar untuk kembali';
+          if (flyerModal.classList.contains('show')) closeFlyerModal();
+          flyerModal.classList.remove('iqomah-split');
+
+          overlay.style.display = 'flex';
+          overlay.dataset.activeKey = activePhase.key;
+          overlay.classList.toggle('dim-mode', activePhase.mode === 'sholat');
+
+          document.getElementById('overlayTitle').textContent = activePhase.label;
+          if (activePhase.mode === 'adzan') {
+            document.getElementById('overlayKicker').textContent = 'WAKTUNYA ADZAN';
+            document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
+            document.getElementById('overlayNote').textContent = 'Menuju hitung mundur Iqomah • Ketuk layar untuk kembali';
+          } else {
+            document.getElementById('overlayKicker').textContent = 'SEDANG BERLANGSUNG';
+            document.getElementById('overlayTimer').textContent = 'SHOLAT BERJAMAAH';
+            document.getElementById('overlayNote').textContent = 'Mohon senyapkan ponsel • Ketuk layar untuk kembali';
+          }
         }
       } else {
         overlay.style.display = 'none';
-        if (config.flyerAuto) {
+        flyerModal.classList.remove('iqomah-split');
+
+        const safeForAutoFlyer = diffSec > 120;
+        if (config.flyerAuto && safeForAutoFlyer) {
           const activeDays = Array.isArray(config.flyerDays) ? config.flyerDays : [0, 5];
           const isFlyerDay = activeDays.includes(now.getDay());
           const intervalSec = (config.flyerIntervalMin || 5) * 60;
@@ -1481,18 +1591,6 @@ flyer2.jpeg"></textarea>
             openFlyerModal(true);
           }
         }
-      }
-
-      let next = targets.find(t => t.sec > nowSec);
-      let diffSec = 0;
-      if (!next) {
-        const tomorrow = new Date(now);
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        const tomTimes = calculatePrayerTimes(tomorrow);
-        next = { key: 'subuh', label: 'Subuh', sec: floatToSeconds(tomTimes.subuh) };
-        diffSec = (86400 - nowSec) + next.sec;
-      } else {
-        diffSec = next.sec - nowSec;
       }
 
       testPrayerKey = next.key;
