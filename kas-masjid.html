@@ -33,11 +33,28 @@
       align-items: flex-end;
       border-bottom: 2px solid rgba(245, 197, 66, 0.45);
       padding-bottom: 14px;
+      gap: 16px;
     }
 
     h1 { color: var(--gold); font-size: clamp(1.5rem, 2.8vw, 2.4rem); letter-spacing: 0.6px; }
     .sub { color: var(--muted); font-size: clamp(0.95rem, 1.3vw, 1.2rem); margin-top: 4px; }
+    .meta-right { text-align: right; }
     .periode { font-weight: 700; color: #e2e8f0; font-size: clamp(1rem, 1.4vw, 1.3rem); }
+    .source-badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.82rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .source-badge.fallback {
+      background: rgba(245, 197, 66, 0.16);
+      color: var(--gold);
+      border-color: rgba(245, 197, 66, 0.35);
+    }
 
     .summary {
       display: grid;
@@ -70,7 +87,7 @@
     th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
     th { background: rgba(245, 197, 66, 0.16); color: var(--gold); font-weight: 700; }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .note { color: var(--muted); font-size: 0.9rem; }
+    .note { color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
   </style>
 </head>
 <body>
@@ -79,7 +96,10 @@
       <h1>LAPORAN KAS MASJID BAITUL A'LAA</h1>
       <div class="sub">Tegalmulyo, Polan, Polanharjo, Klaten</div>
     </div>
-    <div class="periode" id="periode">Update: Desember 2026</div>
+    <div class="meta-right">
+      <div class="periode" id="periode">Update: Desember 2026</div>
+      <div class="source-badge" id="sourceBadge">Memuat data...</div>
+    </div>
   </header>
 
   <section class="summary">
@@ -109,10 +129,19 @@
     <tbody id="txBody"></tbody>
   </table>
 
-  <div class="note">Catatan: Edit array <code>TRANSAKSI</code> di dalam file ini (atau hubungkan ke endpoint JSON/CSV) lalu commit ke GitHub.</div>
+  <div class="note" id="noteInfo">
+    Sumber otomatis: Google Sheets CSV. Jika offline atau URL CSV belum diisi, data otomatis kembali ke catatan lokal.
+  </div>
 
   <script>
-    const TRANSAKSI = [
+    // 1. Tempelkan URL CSV hasil "File -> Bagikan -> Publikasikan ke web -> CSV" di sini
+    const SHEET_CSV_URL = '';
+
+    // 2. Interval refresh otomatis (dalam menit)
+    const REFRESH_MINUTES = 5;
+
+    // 3. Data cadangan lokal (dipakai jika URL CSV kosong atau gagal dimuat)
+    const TRANSAKSI_LOKAL = [
       { tgl: '04 Des 2026', uraian: 'Saldo Awal / Kotak Jumat', masuk: 1850000, keluar: 0 },
       { tgl: '11 Des 2026', uraian: 'Kotak Jumat & Infaq Jamaah', masuk: 920000, keluar: 0 },
       { tgl: '14 Des 2026', uraian: 'Listrik, Air & Kebersihan', masuk: 0, keluar: 485000 },
@@ -120,25 +149,123 @@
     ];
 
     const fmt = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-    let masuk = 0, keluar = 0;
-    const tbody = document.getElementById('txBody');
 
-    TRANSAKSI.forEach(row => {
-      masuk += row.masuk || 0;
-      keluar += row.keluar || 0;
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td>${row.tgl}</td>
-        <td>${row.uraian}</td>
-        <td class="num masuk">${row.masuk ? fmt(row.masuk) : '-'}</td>
-        <td class="num keluar">${row.keluar ? fmt(row.keluar) : '-'}</td>
-      `;
-      tbody.appendChild(tr);
-    });
+    function parseNominal(raw) {
+      if (typeof raw === 'number') return isFinite(raw) ? raw : 0;
+      const cleaned = String(raw || '')
+        .replace(/rp/gi, '')
+        .replace(/[^\d,-]/g, '')
+        .replace(/\./g, '')
+        .replace(',', '.');
+      const num = parseFloat(cleaned);
+      return isFinite(num) ? num : 0;
+    }
 
-    document.getElementById('totalMasuk').textContent = fmt(masuk);
-    document.getElementById('totalKeluar').textContent = fmt(keluar);
-    document.getElementById('saldoAkhir').textContent = fmt(masuk - keluar);
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (ch === '"' && inQuotes && next === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cell.trim());
+          cell = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+          cell = '';
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell !== '' || row.length > 0) {
+        row.push(cell.trim());
+        if (row.some(c => c !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function render(data, isLive, infoText) {
+      let masuk = 0;
+      let keluar = 0;
+      const tbody = document.getElementById('txBody');
+      tbody.innerHTML = '';
+
+      data.forEach(item => {
+        masuk += item.masuk || 0;
+        keluar += item.keluar || 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.tgl}</td>
+          <td>${item.uraian}</td>
+          <td class="num masuk">${item.masuk ? fmt(item.masuk) : '-'}</td>
+          <td class="num keluar">${item.keluar ? fmt(item.keluar) : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('totalMasuk').textContent = fmt(masuk);
+      document.getElementById('totalKeluar').textContent = fmt(keluar);
+      document.getElementById('saldoAkhir').textContent = fmt(masuk - keluar);
+
+      const badge = document.getElementById('sourceBadge');
+      badge.textContent = isLive ? 'Live: Google Sheets' : 'Mode Cadangan Lokal';
+      badge.classList.toggle('fallback', !isLive);
+
+      const now = new Date();
+      const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('periode').textContent = infoText || `Update: ${jam} WIB`;
+    }
+
+    async function loadKas() {
+      if (!SHEET_CSV_URL.trim()) {
+        render(TRANSAKSI_LOKAL, false, 'Update: Desember 2026 (Lokal)');
+        return;
+      }
+
+      try {
+        const sep = SHEET_CSV_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${SHEET_CSV_URL}${sep}t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+        if (rows.length < 2) throw new Error('CSV kosong');
+
+        // Lewati baris header (baris 0), baca kolom: Tanggal | Uraian | Masuk | Keluar
+        const parsed = rows.slice(1).map(r => ({
+          tgl: r[0] || '-',
+          uraian: r[1] || '-',
+          masuk: parseNominal(r[2]),
+          keluar: parseNominal(r[3])
+        })).filter(item => item.tgl !== '-' || item.uraian !== '-');
+
+        if (parsed.length === 0) throw new Error('Tidak ada baris data valid');
+
+        const now = new Date();
+        const tglJam = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        render(parsed, true, `Update: ${tglJam}`);
+      } catch (err) {
+        console.warn('Gagal mengambil CSV Google Sheets, memakai data lokal:', err);
+        render(TRANSAKSI_LOKAL, false, 'Update: Data Cadangan Lokal');
+      }
+    }
+
+    loadKas();
+    if (REFRESH_MINUTES > 0) {
+      setInterval(loadKas, REFRESH_MINUTES * 60 * 1000);
+    }
   </script>
 </body>
 </html>
