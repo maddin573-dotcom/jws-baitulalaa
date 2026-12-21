@@ -10,7 +10,6 @@
       --card: rgba(10, 46, 35, 0.92);
       --gold: #f5c542;
       --green: #34d399;
-      --blue: #60a5fa;
       --red: #f87171;
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -22,7 +21,7 @@
       min-height: 100vh;
       background: radial-gradient(circle at top, #0d4a36 0%, var(--bg) 70%);
       color: var(--text);
-      padding: 24px 48px 96px; /* kompensasi overscan TV + ruang bawah tombol modal */
+      padding: 24px 48px 96px;
       display: flex;
       flex-direction: column;
       gap: 14px;
@@ -58,7 +57,6 @@
       border-color: rgba(245, 197, 66, 0.35);
     }
 
-    /* 4 Kartu Ringkasan Utama */
     .summary {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -80,7 +78,6 @@
     .keluar { color: var(--red); }
     .saldo { color: var(--gold); }
 
-    /* Progress bar target anggaran */
     .progress-card {
       background: var(--card);
       border: 1px solid rgba(255,255,255,0.12);
@@ -111,7 +108,6 @@
       transition: width 0.6s ease;
     }
 
-    /* Kartu Saldo per Rekening */
     .accounts {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -131,7 +127,6 @@
     .acc-num { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
     .acc-val { font-size: clamp(0.95rem, 1.4vw, 1.3rem); font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-    /* Tabel Donatur */
     .table-wrap {
       flex: 1;
       max-height: calc(100vh - 395px);
@@ -265,21 +260,21 @@
     const REFRESH_MINUTES = 5;
 
     // Tempelkan URL CSV hasil "File -> Bagikan -> Publikasikan ke web -> CSV" dari Google Sheets
-    const CSV_PENERIMAAN = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTftRfx2ZniTSNLRDrndeBpylBBZbagomMa0-re5qiWmcyaLgl1m4uis0TjwhE3sxPWIvVrFX14Z-8B/pub?gid=1&single=true&output=csv';
-    const CSV_SETORAN    = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTftRfx2ZniTSNLRDrndeBpylBBZbagomMa0-re5qiWmcyaLgl1m4uis0TjwhE3sxPWIvVrFX14Z-8B/pub?gid=2&single=true&output=csv';
-    const CSV_PENGELUARAN = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTftRfx2ZniTSNLRDrndeBpylBBZbagomMa0-re5qiWmcyaLgl1m4uis0TjwhE3sxPWIvVrFX14Z-8B/pub?gid=3&single=true&output=csv';
+    const CSV_PENERIMAAN = '';
+    const CSV_SETORAN    = '';
+    const CSV_PENGELUARAN = '';
 
     // Data cadangan lokal (sesuai isi Google Sheets saat ini)
     const LOKAL_PENERIMAAN = [
-      { tgl: '25 Okt 2026', nama: 'Bp. H. Murdoko', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 2000000 },
-      { tgl: '11 Nov 2026', nama: 'Bp. H. Heru Susanto', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 2000000 },
-      { tgl: '12 Nov 2026', nama: 'Bp. Qomarudin', kategori: 'Wakaf 1 m2', kanal: 'Kas Tunai', jumlah: 5000000 },
-      { tgl: '12 Nov 2026', nama: 'Ibu Prihati', kategori: 'Wakaf 1 m2', kanal: 'Kas Tunai', jumlah: 5000000 },
-      { tgl: '18 Nov 2026', nama: 'Bp. Basyir Mahmud', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 300000 }
+      { tgl: '2026-10-25', nama: 'Bp. H. Murdoko', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 2000000 },
+      { tgl: '2026-11-11', nama: 'Bp. H. Heru Susanto', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 2000000 },
+      { tgl: '2026-11-12', nama: 'Bp. Qomarudin', kategori: 'Wakaf 1 m2', kanal: 'Kas Tunai', jumlah: 5000000 },
+      { tgl: '2026-11-12', nama: 'Ibu Prihati', kategori: 'Wakaf 1 m2', kanal: 'Kas Tunai', jumlah: 5000000 },
+      { tgl: '2026-11-18', nama: 'Bp. Basyir Mahmud', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 300000 }
     ];
 
     const LOKAL_SETORAN = [
-      { tgl: '08 Des 2026', dari: 'Kas Tunai', tujuan: 'BRI (6744-01-027833-53-3)', jumlah: 10000000 }
+      { tgl: '2026-12-08', dari: 'Kas Tunai', tujuan: 'BRI (6744-01-027833-53-3)', ref: 'CSD 6744051', jumlah: 10000000 }
     ];
 
     const LOKAL_PENGELUARAN = [];
@@ -324,6 +319,20 @@
       if (s.includes('bri')) return 'BRI';
       if (s.includes('bsi')) return 'BSI';
       return 'Kas Tunai';
+    }
+
+    function isSummaryOrInvalidRow(text) {
+      return /\b(total|jumlah|rekap|saldo|subtotal)\b/i.test(String(text || '').trim());
+    }
+
+    function deduplicateRows(rows, keyFn) {
+      const seen = new Set();
+      return rows.filter(item => {
+        const key = keyFn(item);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
     }
 
     // Auto-scroll tabel
@@ -439,33 +448,54 @@
 
       try {
         const rowsIn = await fetchCSV(CSV_PENERIMAAN);
-        const penerimaan = rowsIn.slice(1).map(r => ({
-          tgl: r[1] || '-',
-          nama: r[2] || '-',
-          kategori: r[3] || '-',
-          kanal: r[4] || 'Kas Tunai',
+        const rawPenerimaan = rowsIn.slice(1).map(r => ({
+          tgl: (r[1] || '').trim(),
+          nama: (r[2] || '').trim(),
+          kategori: (r[3] || '').trim(),
+          kanal: (r[4] || 'Kas Tunai').trim(),
           jumlah: parseNominal(r[6])
-        })).filter(x => x.jumlah > 0);
+        })).filter(x => {
+          if (!x.nama || x.jumlah <= 0) return false;
+          if (isSummaryOrInvalidRow(x.nama) || isSummaryOrInvalidRow(x.kategori)) return false;
+          return true;
+        });
+
+        const penerimaan = deduplicateRows(
+          rawPenerimaan,
+          x => `${x.tgl}|${x.nama.toLowerCase()}|${x.kategori.toLowerCase()}|${x.jumlah}`
+        );
 
         let setoran = [];
         if (CSV_SETORAN.trim()) {
           const rowsMut = await fetchCSV(CSV_SETORAN);
-          setoran = rowsMut.slice(1).map(r => ({
-            tgl: r[1] || '-',
-            dari: r[2] || 'Kas Tunai',
-            tujuan: r[3] || 'BRI',
+          const rawSetoran = rowsMut.slice(1).map(r => ({
+            tgl: (r[1] || '').trim(),
+            dari: (r[2] || 'Kas Tunai').trim(),
+            tujuan: (r[3] || 'BRI').trim(),
+            ref: (r[5] || '').trim(),
             jumlah: parseNominal(r[6])
-          })).filter(x => x.jumlah > 0);
+          })).filter(x => x.jumlah > 0 && !isSummaryOrInvalidRow(x.dari) && !isSummaryOrInvalidRow(x.tujuan));
+
+          setoran = deduplicateRows(
+            rawSetoran,
+            x => `${x.tgl}|${x.dari.toLowerCase()}|${x.tujuan.toLowerCase()}|${x.ref.toLowerCase()}|${x.jumlah}`
+          );
         }
 
         let pengeluaran = [];
         if (CSV_PENGELUARAN.trim()) {
           const rowsOut = await fetchCSV(CSV_PENGELUARAN);
-          pengeluaran = rowsOut.slice(1).map(r => ({
-            tgl: r[1] || '-',
-            kanal: r[3] || 'Kas Tunai',
+          const rawPengeluaran = rowsOut.slice(1).map(r => ({
+            tgl: (r[1] || '').trim(),
+            kanal: (r[3] || 'Kas Tunai').trim(),
+            uraian: (r[4] || '').trim(),
             jumlah: parseNominal(r[7])
-          })).filter(x => x.jumlah > 0);
+          })).filter(x => x.jumlah > 0 && !isSummaryOrInvalidRow(x.uraian));
+
+          pengeluaran = deduplicateRows(
+            rawPengeluaran,
+            x => `${x.tgl}|${x.kanal.toLowerCase()}|${x.uraian.toLowerCase()}|${x.jumlah}`
+          );
         }
 
         render(penerimaan, setoran, pengeluaran, true);
