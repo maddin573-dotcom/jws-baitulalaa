@@ -50,22 +50,31 @@
     .controls-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       flex-wrap: wrap;
       justify-content: flex-end;
     }
 
-    select#periodSelect {
+    select#periodSelect,
+    input[type="date"],
+    button#resetFilter {
       background: rgba(16, 59, 44, 0.95);
       color: var(--text);
       border: 1px solid rgba(245, 197, 66, 0.5);
       border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 0.9rem;
+      padding: 4px 8px;
+      font-size: 0.85rem;
       font-weight: 600;
       outline: none;
       cursor: pointer;
     }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+
+    .date-sep { color: var(--muted); font-size: 0.82rem; }
 
     .periode { font-weight: 700; color: #e2e8f0; font-size: clamp(0.92rem, 1.25vw, 1.2rem); }
     .source-badge {
@@ -105,7 +114,7 @@
 
     .table-wrap {
       flex: 1;
-      max-height: calc(100vh - 320px);
+      max-height: calc(100vh - 325px);
       overflow-y: auto;
       overflow-x: hidden;
       border-radius: 14px;
@@ -152,9 +161,13 @@
     <div class="meta-right">
       <div class="periode" id="periode">Update: Memuat...</div>
       <div class="controls-row">
-        <select id="periodSelect" title="Pilih Periode Laporan">
+        <select id="periodSelect" title="Pilih Periode Bulanan">
           <option value="ALL">Semua Periode</option>
         </select>
+        <input type="date" id="dateFrom" title="Dari tanggal">
+        <span class="date-sep">s.d.</span>
+        <input type="date" id="dateTo" title="Sampai tanggal">
+        <button type="button" id="resetFilter" title="Reset Filter">Reset</button>
         <div class="source-badge" id="sourceBadge">Memuat data...</div>
       </div>
     </div>
@@ -194,7 +207,7 @@
   </div>
 
   <div class="note" id="noteInfo">
-    Saldo Awal dipisahkan dari Pemasukan berjalan. Mendukung filter per periode (otomatis dari kolom Periode atau Tanggal) dan estafet saldo awal antar periode.
+    Saldo Awal dipisahkan dari Pemasukan berjalan. Mendukung filter rentang tanggal (?dari=&sampai=) maupun per periode (?periode=) dengan estafet saldo awal otomatis.
   </div>
 
   <script>
@@ -215,7 +228,21 @@
     const fmt = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
     const isSaldoAwalRow = uraian => /\bsaldo\s*awal\b/i.test(String(uraian || ''));
 
-    // Deteksi periode otomatis dari teks tanggal Indonesia/Inggris (mis. "12 Nov 2026" -> "November 2026")
+    const BULAN_IDX = {
+      jan: 0, januari: 0, january: 0,
+      feb: 1, februari: 1, february: 1,
+      mar: 2, maret: 2, march: 2,
+      apr: 3, april: 3,
+      mei: 4, may: 4,
+      jun: 5, juni: 5, june: 5,
+      jul: 6, juli: 6, july: 6,
+      agu: 7, ags: 7, agustus: 7, aug: 7, august: 7,
+      sep: 8, sept: 8, september: 8,
+      okt: 9, oktober: 9, oct: 9, october: 9,
+      nov: 10, november: 10,
+      des: 11, desember: 11, dec: 11, december: 11
+    };
+
     const MONTH_MAP = {
       jan: 'Januari', januari: 'Januari', january: 'Januari',
       feb: 'Februari', februari: 'Februari', february: 'Februari',
@@ -230,6 +257,37 @@
       nov: 'November', november: 'November',
       des: 'Desember', desember: 'Desember', dec: 'Desember', december: 'Desember'
     };
+
+    function parseIndoDate(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return null;
+
+      // YYYY-MM-DD
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])).getTime();
+
+      // DD/MM/YYYY atau DD-MM-YYYY
+      const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1])).getTime();
+
+      // "12 Nov 2026" / "06 Desember 2026"
+      const parts = s.toLowerCase().replace(/,/g, '').split(/\s+/);
+      if (parts.length >= 3) {
+        const day = parseInt(parts[0], 10);
+        const month = BULAN_IDX[parts[1]];
+        const year = parseInt(parts[2], 10);
+        if (!isNaN(day) && month !== undefined && !isNaN(year)) {
+          return new Date(year, month, day).getTime();
+        }
+      }
+      return null;
+    }
+
+    function formatShortDate(isoStr) {
+      const ts = parseIndoDate(isoStr);
+      if (ts === null) return isoStr;
+      return new Date(ts).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
 
     function extractPeriodeFromDate(tgl) {
       const s = String(tgl || '').toLowerCase();
@@ -295,8 +353,14 @@
     let allData = [];
     let isLiveSource = false;
     let lastInfoText = '';
+
     const urlParams = new URLSearchParams(window.location.search);
     const initialPeriodeParam = (urlParams.get('periode') || '').trim();
+    const initialDariParam = (urlParams.get('dari') || '').trim();
+    const initialSampaiParam = (urlParams.get('sampai') || '').trim();
+
+    if (initialDariParam) document.getElementById('dateFrom').value = initialDariParam;
+    if (initialSampaiParam) document.getElementById('dateTo').value = initialSampaiParam;
 
     // Auto-scroll
     let scrollTimer = null;
@@ -366,33 +430,62 @@
       }
     }
 
-    function renderSelectedPeriod() {
+    function renderView() {
       const sel = document.getElementById('periodSelect');
-      const selected = sel.value || 'ALL';
-      const periods = [...new Set(allData.map(r => r.periode).filter(Boolean))];
+      const dariStr = document.getElementById('dateFrom').value.trim();
+      const sampaiStr = document.getElementById('dateTo').value.trim();
+      const useDateRange = Boolean(dariStr || sampaiStr);
 
       let saldoAwal = 0;
       let masuk = 0;
       let keluar = 0;
-      let rowsToShow = allData;
+      let rowsToShow = [];
       let isCarryOver = false;
+      let labelSuffix = '';
 
-      if (selected !== 'ALL') {
-        const idx = periods.indexOf(selected);
-        rowsToShow = allData.filter(r => r.periode === selected);
+      if (useDateRange) {
+        const dariTs = parseIndoDate(dariStr);
+        const sampaiTs = parseIndoDate(sampaiStr);
 
-        // Cek apakah periode ini sudah punya baris Saldo Awal sendiri
-        const hasExplicitSaldoAwal = rowsToShow.some(r => isSaldoAwalRow(r.uraian) && (r.masuk || 0) > 0);
+        allData.forEach(item => {
+          const ts = parseIndoDate(item.tgl);
+          const m = item.masuk || 0;
+          const k = item.keluar || 0;
 
-        // Jika tidak ada Saldo Awal manual, hitung otomatis dari saldo akhir periode-periode sebelumnya
-        if (!hasExplicitSaldoAwal && idx > 0) {
-          const prevPeriods = new Set(periods.slice(0, idx));
-          allData.forEach(item => {
-            if (prevPeriods.has(item.periode)) {
-              saldoAwal += (item.masuk || 0) - (item.keluar || 0);
-            }
-          });
-          isCarryOver = true;
+          if (dariTs !== null && ts !== null && ts < dariTs) {
+            saldoAwal += m - k;
+            isCarryOver = true;
+            return;
+          }
+          if (sampaiTs !== null && ts !== null && ts > sampaiTs) {
+            return;
+          }
+          rowsToShow.push(item);
+        });
+
+        const fromLbl = dariStr ? formatShortDate(dariStr) : 'Awal';
+        const toLbl = sampaiStr ? formatShortDate(sampaiStr) : 'Sekarang';
+        labelSuffix = ` • ${fromLbl} – ${toLbl}`;
+      } else {
+        const selected = sel.value || 'ALL';
+        const periods = [...new Set(allData.map(r => r.periode).filter(Boolean))];
+        rowsToShow = allData;
+
+        if (selected !== 'ALL') {
+          const idx = periods.indexOf(selected);
+          rowsToShow = allData.filter(r => r.periode === selected);
+
+          const hasExplicitSaldoAwal = rowsToShow.some(r => isSaldoAwalRow(r.uraian) && (r.masuk || 0) > 0);
+          if (!hasExplicitSaldoAwal && idx > 0) {
+            const prevPeriods = new Set(periods.slice(0, idx));
+            allData.forEach(item => {
+              if (prevPeriods.has(item.periode)) {
+                saldoAwal += (item.masuk || 0) - (item.keluar || 0);
+              }
+            });
+            isCarryOver = true;
+          }
+          labelSuffix = ` • ${selected}`;
         }
       }
 
@@ -430,9 +523,7 @@
       badge.textContent = isLiveSource ? 'Live: Google Sheets' : 'Mode Cadangan Lokal';
       badge.classList.toggle('fallback', !isLiveSource);
 
-      const periodLabel = selected === 'ALL' ? '' : ` • ${selected}`;
-      document.getElementById('periode').textContent = `${lastInfoText}${periodLabel}`;
-
+      document.getElementById('periode').textContent = `${lastInfoText}${labelSuffix}`;
       startAutoScroll();
     }
 
@@ -445,7 +536,7 @@
         isLiveSource = false;
         lastInfoText = `Update: ${tglLabel} (Lokal)`;
         populatePeriodDropdown(allData);
-        renderSelectedPeriod();
+        renderView();
         return;
       }
 
@@ -496,10 +587,22 @@
       }
 
       populatePeriodDropdown(allData);
-      renderSelectedPeriod();
+      renderView();
     }
 
-    document.getElementById('periodSelect').addEventListener('change', renderSelectedPeriod);
+    document.getElementById('periodSelect').addEventListener('change', () => {
+      document.getElementById('dateFrom').value = '';
+      document.getElementById('dateTo').value = '';
+      renderView();
+    });
+    document.getElementById('dateFrom').addEventListener('change', renderView);
+    document.getElementById('dateTo').addEventListener('change', renderView);
+    document.getElementById('resetFilter').addEventListener('click', () => {
+      document.getElementById('periodSelect').value = 'ALL';
+      document.getElementById('dateFrom').value = '';
+      document.getElementById('dateTo').value = '';
+      renderView();
+    });
 
     loadKas();
     if (REFRESH_MINUTES > 0) {
