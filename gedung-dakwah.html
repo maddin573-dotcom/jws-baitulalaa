@@ -1,1 +1,482 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan Dana Gedung Dakwah Baitul A'laa</title>
+  <style>
+    :root {
+      --bg: #051c14;
+      --card: rgba(10, 46, 35, 0.92);
+      --gold: #f5c542;
+      --green: #34d399;
+      --blue: #60a5fa;
+      --red: #f87171;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0d4a36 0%, var(--bg) 70%);
+      color: var(--text);
+      padding: 24px 48px 96px; /* kompensasi overscan TV + ruang bawah tombol modal */
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid rgba(245, 197, 66, 0.45);
+      padding-bottom: 10px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    h1 { color: var(--gold); font-size: clamp(1.3rem, 2.3vw, 2rem); letter-spacing: 0.5px; }
+    .sub { color: var(--muted); font-size: clamp(0.85rem, 1.1vw, 1.05rem); margin-top: 3px; }
+    .meta-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+    .periode { font-weight: 700; color: #e2e8f0; font-size: clamp(0.9rem, 1.2vw, 1.15rem); }
+
+    .source-badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .source-badge.fallback {
+      background: rgba(245, 197, 66, 0.16);
+      color: var(--gold);
+      border-color: rgba(245, 197, 66, 0.35);
+    }
+
+    /* 4 Kartu Ringkasan Utama */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .box {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 13px 16px;
+    }
+
+    .box .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.7px; }
+    .box .val { font-size: clamp(1.05rem, 1.8vw, 1.65rem); font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .box .hint { color: #cbd5e1; font-size: 0.76rem; margin-top: 3px; }
+    .target { color: #e2e8f0; }
+    .masuk { color: var(--green); }
+    .keluar { color: var(--red); }
+    .saldo { color: var(--gold); }
+
+    /* Progress bar target anggaran */
+    .progress-card {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .progress-track {
+      height: 10px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--green), var(--gold));
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+
+    /* Kartu Saldo per Rekening */
+    .accounts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .acc-box {
+      background: rgba(16, 59, 44, 0.75);
+      border: 1px solid rgba(245, 197, 66, 0.28);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .acc-name { font-weight: 700; font-size: 0.9rem; color: var(--gold); }
+    .acc-num { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .acc-val { font-size: clamp(0.95rem, 1.4vw, 1.3rem); font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* Tabel Donatur */
+    .table-wrap {
+      flex: 1;
+      max-height: calc(100vh - 395px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+      scrollbar-width: none;
+    }
+    .table-wrap::-webkit-scrollbar { display: none; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: transparent;
+      font-size: clamp(0.86rem, 1.1vw, 1.02rem);
+    }
+
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #103b2c;
+      color: var(--gold);
+      font-weight: 700;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .note { color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+
+    @media (max-width: 900px) {
+      body { padding: 18px 20px 84px; }
+      .summary { grid-template-columns: repeat(2, 1fr); }
+      .accounts { grid-template-columns: 1fr; }
+      header { flex-direction: column; align-items: flex-start; }
+      .meta-right { align-items: flex-start; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>DANA PEMBANGUNAN GEDUNG DAKWAH BAITUL A'LAA</h1>
+      <div class="sub">DK Tegalmulyo RT 001 RW 005 Kel. Polanharjo, Klaten</div>
+    </div>
+    <div class="meta-right">
+      <div class="periode" id="periode">Update: Memuat...</div>
+      <div class="source-badge fallback" id="sourceBadge">Mode Cadangan Lokal</div>
+    </div>
+  </header>
+
+  <section class="summary">
+    <div class="box">
+      <div class="label">Target Anggaran</div>
+      <div class="val target" id="targetVal">Rp 1.060.000.000</div>
+      <div class="hint">212 m² @ Rp 5.000.000/m²</div>
+    </div>
+    <div class="box">
+      <div class="label">Total Penerimaan</div>
+      <div class="val masuk" id="totalMasuk">Rp 0</div>
+      <div class="hint" id="donaturCount">0 donatur tercatat</div>
+    </div>
+    <div class="box">
+      <div class="label">Total Pengeluaran</div>
+      <div class="val keluar" id="totalKeluar">Rp 0</div>
+      <div class="hint">Realisasi pembangunan</div>
+    </div>
+    <div class="box">
+      <div class="label">Total Saldo Kas</div>
+      <div class="val saldo" id="totalSaldo">Rp 0</div>
+      <div class="hint">BRI + BSI + Kas Tunai</div>
+    </div>
+  </section>
+
+  <section class="progress-card">
+    <div class="progress-top">
+      <span>Pencapaian Donasi terhadap Target Anggaran</span>
+      <span id="progressText">0% (Kekurangan Rp 0)</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </section>
+
+  <section class="accounts">
+    <div class="acc-box">
+      <div>
+        <div class="acc-name">BRI</div>
+        <div class="acc-num">6744-01-027833-53-3</div>
+      </div>
+      <div class="acc-val" id="saldoBRI">Rp 0</div>
+    </div>
+    <div class="acc-box">
+      <div>
+        <div class="acc-name">BSI</div>
+        <div class="acc-num">7199 4875 79</div>
+      </div>
+      <div class="acc-val" id="saldoBSI">Rp 0</div>
+    </div>
+    <div class="acc-box">
+      <div>
+        <div class="acc-name">Kas Tunai</div>
+        <div class="acc-num">Di Bendahara</div>
+      </div>
+      <div class="acc-val" id="saldoTunai">Rp 0</div>
+    </div>
+  </section>
+
+  <div class="table-wrap" id="tableWrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Nama Donatur / Sumber</th>
+          <th>Kategori</th>
+          <th>Kanal</th>
+          <th class="num">Jumlah</th>
+        </tr>
+      </thead>
+      <tbody id="txBody"></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    Salurkan infaq/wakaf pembangunan ke <b>BRI 6744-01-027833-53-3</b> atau <b>BSI 7199 4875 79</b> a.n. Pembangunan Gedung Dakwah Baitul A'laa.
+  </div>
+
+  <script>
+    const TARGET_ANGGARAN = 1060000000;
+    const REFRESH_MINUTES = 5;
+
+    // Tempelkan URL CSV hasil "File -> Bagikan -> Publikasikan ke web -> CSV" dari Google Sheets
+    const CSV_PENERIMAAN = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTftRfx2ZniTSNLRDrndeBpylBBZbagomMa0-re5qiWmcyaLgl1m4uis0TjwhE3sxPWIvVrFX14Z-8B/pub?gid=1&single=true&output=csv';
+    const CSV_SETORAN    = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTftRfx2ZniTSNLRDrndeBpylBBZbagomMa0-re5qiWmcyaLgl1m4uis0TjwhE3sxPWIvVrFX14Z-8B/pub?gid=2&single=true&output=csv';
+    const CSV_PENGELUARAN = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTftRfx2ZniTSNLRDrndeBpylBBZbagomMa0-re5qiWmcyaLgl1m4uis0TjwhE3sxPWIvVrFX14Z-8B/pub?gid=3&single=true&output=csv';
+
+    // Data cadangan lokal (sesuai isi Google Sheets saat ini)
+    const LOKAL_PENERIMAAN = [
+      { tgl: '25 Okt 2026', nama: 'Bp. H. Murdoko', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 2000000 },
+      { tgl: '11 Nov 2026', nama: 'Bp. H. Heru Susanto', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 2000000 },
+      { tgl: '12 Nov 2026', nama: 'Bp. Qomarudin', kategori: 'Wakaf 1 m2', kanal: 'Kas Tunai', jumlah: 5000000 },
+      { tgl: '12 Nov 2026', nama: 'Ibu Prihati', kategori: 'Wakaf 1 m2', kanal: 'Kas Tunai', jumlah: 5000000 },
+      { tgl: '18 Nov 2026', nama: 'Bp. Basyir Mahmud', kategori: 'Donatur perorangan', kanal: 'Kas Tunai', jumlah: 300000 }
+    ];
+
+    const LOKAL_SETORAN = [
+      { tgl: '08 Des 2026', dari: 'Kas Tunai', tujuan: 'BRI (6744-01-027833-53-3)', jumlah: 10000000 }
+    ];
+
+    const LOKAL_PENGELUARAN = [];
+
+    const fmt = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+    function parseNominal(raw) {
+      if (typeof raw === 'number') return isFinite(raw) ? raw : 0;
+      const cleaned = String(raw || '')
+        .replace(/rp/gi, '')
+        .replace(/[^\d,-]/g, '')
+        .replace(/\./g, '')
+        .replace(',', '.');
+      const num = parseFloat(cleaned);
+      return isFinite(num) ? num : 0;
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuotes = !inQuotes;
+        else if (ch === ',' && !inQuotes) { row.push(cell.trim()); cell = ''; }
+        else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = []; cell = '';
+        } else cell += ch;
+      }
+      if (cell !== '' || row.length > 0) {
+        row.push(cell.trim());
+        if (row.some(c => c !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function detectChannel(text) {
+      const s = String(text || '').toLowerCase();
+      if (s.includes('bri')) return 'BRI';
+      if (s.includes('bsi')) return 'BSI';
+      return 'Kas Tunai';
+    }
+
+    // Auto-scroll tabel
+    let scrollTimer = null, pauseTimeout = null;
+    function stopAutoScroll() {
+      if (scrollTimer) { clearInterval(scrollTimer); scrollTimer = null; }
+      if (pauseTimeout) { clearTimeout(pauseTimeout); pauseTimeout = null; }
+    }
+    function startAutoScroll() {
+      stopAutoScroll();
+      const wrap = document.getElementById('tableWrap');
+      if (!wrap) return;
+      wrap.scrollTop = 0;
+      const maxScroll = wrap.scrollHeight - wrap.clientHeight;
+      if (maxScroll <= 12) return;
+
+      let dir = 1;
+      const runLoop = () => {
+        scrollTimer = setInterval(() => {
+          const curMax = wrap.scrollHeight - wrap.clientHeight;
+          if (curMax <= 12) { stopAutoScroll(); return; }
+          wrap.scrollTop += dir * 1;
+          if (dir === 1 && wrap.scrollTop >= curMax - 1) {
+            wrap.scrollTop = curMax;
+            clearInterval(scrollTimer); scrollTimer = null;
+            pauseTimeout = setTimeout(() => { dir = -1; runLoop(); }, 3500);
+          } else if (dir === -1 && wrap.scrollTop <= 0) {
+            wrap.scrollTop = 0;
+            clearInterval(scrollTimer); scrollTimer = null;
+            pauseTimeout = setTimeout(() => { dir = 1; runLoop(); }, 2500);
+          }
+        }, 45);
+      };
+      pauseTimeout = setTimeout(runLoop, 3000);
+    }
+
+    function render(penerimaan, setoran, pengeluaran, isLive) {
+      const saldo = { BRI: 0, BSI: 0, 'Kas Tunai': 0 };
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+
+      const tbody = document.getElementById('txBody');
+      tbody.innerHTML = '';
+
+      penerimaan.forEach(item => {
+        const jml = item.jumlah || 0;
+        const ch = detectChannel(item.kanal);
+        totalMasuk += jml;
+        saldo[ch] += jml;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.tgl}</td>
+          <td>${item.nama}</td>
+          <td>${item.kategori}</td>
+          <td>${ch}</td>
+          <td class="num masuk">${fmt(jml)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      setoran.forEach(mut => {
+        const jml = mut.jumlah || 0;
+        saldo[detectChannel(mut.dari)] -= jml;
+        saldo[detectChannel(mut.tujuan)] += jml;
+      });
+
+      pengeluaran.forEach(out => {
+        const jml = out.jumlah || 0;
+        totalKeluar += jml;
+        saldo[detectChannel(out.kanal)] -= jml;
+      });
+
+      const totalSaldo = totalMasuk - totalKeluar;
+      const pct = Math.min(100, (totalMasuk / TARGET_ANGGARAN) * 100);
+      const kurang = Math.max(0, TARGET_ANGGARAN - totalMasuk);
+
+      document.getElementById('totalMasuk').textContent = fmt(totalMasuk);
+      document.getElementById('donaturCount').textContent = `${penerimaan.length} donatur tercatat`;
+      document.getElementById('totalKeluar').textContent = fmt(totalKeluar);
+      document.getElementById('totalSaldo').textContent = fmt(totalSaldo);
+
+      document.getElementById('saldoBRI').textContent = fmt(saldo.BRI);
+      document.getElementById('saldoBSI').textContent = fmt(saldo.BSI);
+      document.getElementById('saldoTunai').textContent = fmt(saldo['Kas Tunai']);
+
+      document.getElementById('progressFill').style.width = `${pct.toFixed(2)}%`;
+      document.getElementById('progressText').textContent = `${pct.toFixed(2)}% (Kekurangan ${fmt(kurang)})`;
+
+      const badge = document.getElementById('sourceBadge');
+      badge.textContent = isLive ? 'Live: Google Sheets' : 'Mode Cadangan Lokal';
+      badge.classList.toggle('fallback', !isLive);
+
+      const now = new Date();
+      const tglLabel = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+      document.getElementById('periode').textContent = `Update: ${tglLabel}`;
+
+      startAutoScroll();
+    }
+
+    async function fetchCSV(url) {
+      const sep = url.includes('?') ? '&' : '?';
+      const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return parseCSV(await res.text());
+    }
+
+    async function loadData() {
+      if (!CSV_PENERIMAAN.trim()) {
+        render(LOKAL_PENERIMAAN, LOKAL_SETORAN, LOKAL_PENGELUARAN, false);
+        return;
+      }
+
+      try {
+        const rowsIn = await fetchCSV(CSV_PENERIMAAN);
+        const penerimaan = rowsIn.slice(1).map(r => ({
+          tgl: r[1] || '-',
+          nama: r[2] || '-',
+          kategori: r[3] || '-',
+          kanal: r[4] || 'Kas Tunai',
+          jumlah: parseNominal(r[6])
+        })).filter(x => x.jumlah > 0);
+
+        let setoran = [];
+        if (CSV_SETORAN.trim()) {
+          const rowsMut = await fetchCSV(CSV_SETORAN);
+          setoran = rowsMut.slice(1).map(r => ({
+            tgl: r[1] || '-',
+            dari: r[2] || 'Kas Tunai',
+            tujuan: r[3] || 'BRI',
+            jumlah: parseNominal(r[6])
+          })).filter(x => x.jumlah > 0);
+        }
+
+        let pengeluaran = [];
+        if (CSV_PENGELUARAN.trim()) {
+          const rowsOut = await fetchCSV(CSV_PENGELUARAN);
+          pengeluaran = rowsOut.slice(1).map(r => ({
+            tgl: r[1] || '-',
+            kanal: r[3] || 'Kas Tunai',
+            jumlah: parseNominal(r[7])
+          })).filter(x => x.jumlah > 0);
+        }
+
+        render(penerimaan, setoran, pengeluaran, true);
+      } catch (err) {
+        console.warn('Gagal mengambil CSV Google Sheets, memakai data lokal:', err);
+        render(LOKAL_PENERIMAAN, LOKAL_SETORAN, LOKAL_PENGELUARAN, false);
+      }
+    }
+
+    loadData();
+    if (REFRESH_MINUTES > 0) setInterval(loadData, REFRESH_MINUTES * 60 * 1000);
+  </script>
+</body>
+</html>
