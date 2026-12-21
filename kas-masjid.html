@@ -21,10 +21,10 @@
       min-height: 100vh;
       background: radial-gradient(circle at top, #0d4a36 0%, var(--bg) 70%);
       color: var(--text);
-      padding: 24px 32px;
+      padding: 24px 48px 96px; /* kompensasi overscan TV + ruang bawah tombol modal */
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     header {
@@ -34,16 +34,43 @@
       border-bottom: 2px solid rgba(245, 197, 66, 0.45);
       padding-bottom: 12px;
       gap: 16px;
+      flex-wrap: wrap;
     }
 
-    h1 { color: var(--gold); font-size: clamp(1.4rem, 2.5vw, 2.2rem); letter-spacing: 0.6px; }
-    .sub { color: var(--muted); font-size: clamp(0.9rem, 1.2vw, 1.15rem); margin-top: 4px; }
-    .meta-right { text-align: right; }
-    .periode { font-weight: 700; color: #e2e8f0; font-size: clamp(0.95rem, 1.3vw, 1.25rem); }
+    h1 { color: var(--gold); font-size: clamp(1.35rem, 2.4vw, 2.1rem); letter-spacing: 0.6px; }
+    .sub { color: var(--muted); font-size: clamp(0.88rem, 1.15vw, 1.1rem); margin-top: 4px; }
+
+    .meta-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    select#periodSelect {
+      background: rgba(16, 59, 44, 0.95);
+      color: var(--text);
+      border: 1px solid rgba(245, 197, 66, 0.5);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .periode { font-weight: 700; color: #e2e8f0; font-size: clamp(0.92rem, 1.25vw, 1.2rem); }
     .source-badge {
       display: inline-block;
-      margin-top: 4px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       padding: 2px 10px;
       border-radius: 999px;
       background: rgba(52, 211, 153, 0.16);
@@ -66,34 +93,53 @@
       background: var(--card);
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 14px;
-      padding: 16px 18px;
+      padding: 14px 18px;
     }
 
-    .box .label { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.8px; }
-    .box .val { font-size: clamp(1.15rem, 2vw, 1.85rem); font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .box .label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.8px; }
+    .box .val { font-size: clamp(1.1rem, 1.9vw, 1.8rem); font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; }
     .awal { color: #cbd5e1; }
     .masuk { color: var(--green); }
     .keluar { color: var(--red); }
     .saldo { color: var(--gold); }
 
+    .table-wrap {
+      flex: 1;
+      max-height: calc(100vh - 320px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.12);
+      scrollbar-width: none;
+    }
+    .table-wrap::-webkit-scrollbar { display: none; }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      background: var(--card);
-      border-radius: 14px;
-      overflow: hidden;
-      font-size: clamp(0.92rem, 1.2vw, 1.1rem);
+      background: transparent;
+      font-size: clamp(0.9rem, 1.15vw, 1.08rem);
     }
 
     th, td { padding: 11px 16px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
-    th { background: rgba(245, 197, 66, 0.16); color: var(--gold); font-weight: 700; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #103b2c;
+      color: var(--gold);
+      font-weight: 700;
+    }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .note { color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
+    .note { color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
 
     @media (max-width: 900px) {
+      body { padding: 18px 20px 84px; }
       .summary { grid-template-columns: repeat(2, 1fr); }
       header { flex-direction: column; align-items: flex-start; }
-      .meta-right { text-align: left; }
+      .meta-right { align-items: flex-start; }
+      .controls-row { justify-content: flex-start; }
     }
   </style>
 </head>
@@ -104,14 +150,19 @@
       <div class="sub">Tegalmulyo, Polan, Polanharjo, Klaten</div>
     </div>
     <div class="meta-right">
-      <div class="periode" id="periode">Update: Desember 2026</div>
-      <div class="source-badge" id="sourceBadge">Memuat data...</div>
+      <div class="periode" id="periode">Update: Memuat...</div>
+      <div class="controls-row">
+        <select id="periodSelect" title="Pilih Periode Laporan">
+          <option value="ALL">Semua Periode</option>
+        </select>
+        <div class="source-badge" id="sourceBadge">Memuat data...</div>
+      </div>
     </div>
   </header>
 
   <section class="summary">
     <div class="box">
-      <div class="label">Saldo Awal</div>
+      <div class="label" id="labelSaldoAwal">Saldo Awal</div>
       <div class="val awal" id="saldoAwal">Rp 0</div>
     </div>
     <div class="box">
@@ -128,38 +179,71 @@
     </div>
   </section>
 
-  <table>
-    <thead>
-      <tr>
-        <th>Tanggal</th>
-        <th>Uraian</th>
-        <th class="num">Masuk</th>
-        <th class="num">Keluar</th>
-      </tr>
-    </thead>
-    <tbody id="txBody"></tbody>
-  </table>
+  <div class="table-wrap" id="tableWrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Uraian</th>
+          <th class="num">Masuk</th>
+          <th class="num">Keluar</th>
+        </tr>
+      </thead>
+      <tbody id="txBody"></tbody>
+    </table>
+  </div>
 
   <div class="note" id="noteInfo">
-    Saldo Awal dipisahkan dari Pemasukan berjalan. Sumber otomatis: Google Sheets CSV dengan cadangan lokal bila offline.
+    Saldo Awal dipisahkan dari Pemasukan berjalan. Mendukung filter per periode (otomatis dari kolom Periode atau Tanggal) dan estafet saldo awal antar periode.
   </div>
 
   <script>
-    // 1. Tempelkan URL CSV hasil "File -> Bagikan -> Publikasikan ke web -> CSV"
+    // 1. URL CSV Google Sheets ("File -> Bagikan -> Publikasikan ke web -> CSV")
     const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTU06pdb-hNZ6Chyou9ozKt-1b11XGXPms8CV0IU_mYy6uMefxj6nty_wfBoUF8OWsuRhtdtAipAaPS/pub?gid=0&single=true&output=csv';
 
     // 2. Interval refresh otomatis (menit)
     const REFRESH_MINUTES = 5;
 
-    // 3. Data cadangan lokal
+    // 3. Data cadangan lokal (jika offline atau gagal memuat CSV)
     const TRANSAKSI_LOKAL = [
-      { tgl: '12 Nov 2026', uraian: 'Saldo Awal', masuk: 98319268, keluar: 0 },
-      { tgl: '14 Nov 2026', uraian: 'beli gas 2', masuk: 0, keluar: 40000 },
-      { tgl: '15 Nov 2026', uraian: 'dana untuk sosial dan jumat berkah', masuk: 0, keluar: 2350000 },
-      { tgl: '19 Nov 2026', uraian: 'beli tuas pengunci klem aki genset', masuk: 0, keluar: 20000 }
+      { tgl: '12 Nov 2026', periode: 'November 2026', uraian: 'Saldo Awal', masuk: 98319268, keluar: 0 },
+      { tgl: '14 Nov 2026', periode: 'November 2026', uraian: 'beli gas 2', masuk: 0, keluar: 40000 },
+      { tgl: '15 Nov 2026', periode: 'November 2026', uraian: 'dana untuk sosial dan jumat berkah', masuk: 0, keluar: 2350000 },
+      { tgl: '19 Nov 2026', periode: 'November 2026', uraian: 'beli tuas pengunci klem aki genset', masuk: 0, keluar: 20000 }
     ];
 
     const fmt = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const isSaldoAwalRow = uraian => /\bsaldo\s*awal\b/i.test(String(uraian || ''));
+
+    // Deteksi periode otomatis dari teks tanggal Indonesia/Inggris (mis. "12 Nov 2026" -> "November 2026")
+    const MONTH_MAP = {
+      jan: 'Januari', januari: 'Januari', january: 'Januari',
+      feb: 'Februari', februari: 'Februari', february: 'Februari',
+      mar: 'Maret', maret: 'Maret', march: 'Maret',
+      apr: 'April', april: 'April',
+      mei: 'Mei', may: 'Mei',
+      jun: 'Juni', juni: 'Juni', june: 'Juni',
+      jul: 'Juli', juli: 'Juli', july: 'Juli',
+      agu: 'Agustus', ags: 'Agustus', agustus: 'Agustus', aug: 'Agustus', august: 'Agustus',
+      sep: 'September', sept: 'September', september: 'September',
+      okt: 'Oktober', oktober: 'Oktober', oct: 'Oktober', october: 'Oktober',
+      nov: 'November', november: 'November',
+      des: 'Desember', desember: 'Desember', dec: 'Desember', december: 'Desember'
+    };
+
+    function extractPeriodeFromDate(tgl) {
+      const s = String(tgl || '').toLowerCase();
+      const yearMatch = s.match(/\b(20\d{2})\b/);
+      if (!yearMatch) return 'Lainnya';
+      const year = yearMatch[1];
+
+      for (const [key, label] of Object.entries(MONTH_MAP)) {
+        if (new RegExp(`\\b${key}\\b`, 'i').test(s)) {
+          return `${label} ${year}`;
+        }
+      }
+      return year;
+    }
 
     function parseNominal(raw) {
       if (typeof raw === 'number') return isFinite(raw) ? raw : 0;
@@ -207,18 +291,115 @@
       return rows;
     }
 
-    function isSaldoAwalRow(uraian) {
-      return /\bsaldo\s*awal\b/i.test(String(uraian || ''));
+    // State global
+    let allData = [];
+    let isLiveSource = false;
+    let lastInfoText = '';
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialPeriodeParam = (urlParams.get('periode') || '').trim();
+
+    // Auto-scroll
+    let scrollTimer = null;
+    let pauseTimeout = null;
+
+    function stopAutoScroll() {
+      if (scrollTimer) { clearInterval(scrollTimer); scrollTimer = null; }
+      if (pauseTimeout) { clearTimeout(pauseTimeout); pauseTimeout = null; }
     }
 
-    function render(data, isLive, infoText) {
+    function startAutoScroll() {
+      stopAutoScroll();
+      const wrap = document.getElementById('tableWrap');
+      if (!wrap) return;
+
+      wrap.scrollTop = 0;
+      const maxScroll = wrap.scrollHeight - wrap.clientHeight;
+      if (maxScroll <= 12) return;
+
+      let dir = 1;
+      const stepPx = 1;
+      const speedMs = 45;
+
+      const runLoop = () => {
+        scrollTimer = setInterval(() => {
+          const currentMax = wrap.scrollHeight - wrap.clientHeight;
+          if (currentMax <= 12) { stopAutoScroll(); return; }
+
+          wrap.scrollTop += dir * stepPx;
+
+          if (dir === 1 && wrap.scrollTop >= currentMax - 1) {
+            wrap.scrollTop = currentMax;
+            clearInterval(scrollTimer);
+            scrollTimer = null;
+            pauseTimeout = setTimeout(() => { dir = -1; runLoop(); }, 3500);
+          } else if (dir === -1 && wrap.scrollTop <= 0) {
+            wrap.scrollTop = 0;
+            clearInterval(scrollTimer);
+            scrollTimer = null;
+            pauseTimeout = setTimeout(() => { dir = 1; runLoop(); }, 2500);
+          }
+        }, speedMs);
+      };
+
+      pauseTimeout = setTimeout(runLoop, 3000);
+    }
+
+    function populatePeriodDropdown(data) {
+      const sel = document.getElementById('periodSelect');
+      const currentVal = sel.value;
+      const periods = [...new Set(data.map(r => r.periode).filter(Boolean))];
+
+      sel.innerHTML = '<option value="ALL">Semua Periode</option>';
+      periods.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        sel.appendChild(opt);
+      });
+
+      if (initialPeriodeParam && (initialPeriodeParam.toUpperCase() === 'ALL' || periods.includes(initialPeriodeParam))) {
+        sel.value = initialPeriodeParam.toUpperCase() === 'ALL' ? 'ALL' : initialPeriodeParam;
+      } else if (currentVal && (currentVal === 'ALL' || periods.includes(currentVal))) {
+        sel.value = currentVal;
+      } else {
+        sel.value = 'ALL';
+      }
+    }
+
+    function renderSelectedPeriod() {
+      const sel = document.getElementById('periodSelect');
+      const selected = sel.value || 'ALL';
+      const periods = [...new Set(allData.map(r => r.periode).filter(Boolean))];
+
       let saldoAwal = 0;
       let masuk = 0;
       let keluar = 0;
+      let rowsToShow = allData;
+      let isCarryOver = false;
+
+      if (selected !== 'ALL') {
+        const idx = periods.indexOf(selected);
+        rowsToShow = allData.filter(r => r.periode === selected);
+
+        // Cek apakah periode ini sudah punya baris Saldo Awal sendiri
+        const hasExplicitSaldoAwal = rowsToShow.some(r => isSaldoAwalRow(r.uraian) && (r.masuk || 0) > 0);
+
+        // Jika tidak ada Saldo Awal manual, hitung otomatis dari saldo akhir periode-periode sebelumnya
+        if (!hasExplicitSaldoAwal && idx > 0) {
+          const prevPeriods = new Set(periods.slice(0, idx));
+          allData.forEach(item => {
+            if (prevPeriods.has(item.periode)) {
+              saldoAwal += (item.masuk || 0) - (item.keluar || 0);
+            }
+          });
+          isCarryOver = true;
+        }
+      }
+
       const tbody = document.getElementById('txBody');
       tbody.innerHTML = '';
 
-      data.forEach(item => {
+      rowsToShow.forEach(item => {
         const m = item.masuk || 0;
         const k = item.keluar || 0;
 
@@ -239,23 +420,32 @@
         tbody.appendChild(tr);
       });
 
+      document.getElementById('labelSaldoAwal').textContent = isCarryOver ? 'Saldo Awal (Estafet)' : 'Saldo Awal';
       document.getElementById('saldoAwal').textContent = fmt(saldoAwal);
       document.getElementById('totalMasuk').textContent = fmt(masuk);
       document.getElementById('totalKeluar').textContent = fmt(keluar);
       document.getElementById('saldoAkhir').textContent = fmt(saldoAwal + masuk - keluar);
 
       const badge = document.getElementById('sourceBadge');
-      badge.textContent = isLive ? 'Live: Google Sheets' : 'Mode Cadangan Lokal';
-      badge.classList.toggle('fallback', !isLive);
+      badge.textContent = isLiveSource ? 'Live: Google Sheets' : 'Mode Cadangan Lokal';
+      badge.classList.toggle('fallback', !isLiveSource);
 
-      const now = new Date();
-      const tglLabel = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-      document.getElementById('periode').textContent = infoText || `Update: ${tglLabel}`;
+      const periodLabel = selected === 'ALL' ? '' : ` • ${selected}`;
+      document.getElementById('periode').textContent = `${lastInfoText}${periodLabel}`;
+
+      startAutoScroll();
     }
 
     async function loadKas() {
+      const now = new Date();
+      const tglLabel = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
       if (!SHEET_CSV_URL.trim()) {
-        render(TRANSAKSI_LOKAL, false, 'Update: 21 Des 2026 (Lokal)');
+        allData = TRANSAKSI_LOKAL;
+        isLiveSource = false;
+        lastInfoText = `Update: ${tglLabel} (Lokal)`;
+        populatePeriodDropdown(allData);
+        renderSelectedPeriod();
         return;
       }
 
@@ -268,23 +458,48 @@
         const rows = parseCSV(csvText);
         if (rows.length < 2) throw new Error('CSV kosong');
 
-        const parsed = rows.slice(1).map(r => ({
-          tgl: r[0] || '-',
-          uraian: r[1] || '-',
-          masuk: parseNominal(r[2]),
-          keluar: parseNominal(r[3])
-        })).filter(item => item.tgl !== '-' || item.uraian !== '-');
+        const header = rows[0].map(h => h.toLowerCase());
+        const hasPeriodeCol = header.length >= 5 && header[1].includes('periode');
+
+        const parsed = rows.slice(1).map(r => {
+          if (hasPeriodeCol) {
+            const tgl = r[0] || '-';
+            return {
+              tgl,
+              periode: r[1] || extractPeriodeFromDate(tgl),
+              uraian: r[2] || '-',
+              masuk: parseNominal(r[3]),
+              keluar: parseNominal(r[4])
+            };
+          } else {
+            const tgl = r[0] || '-';
+            return {
+              tgl,
+              periode: extractPeriodeFromDate(tgl),
+              uraian: r[1] || '-',
+              masuk: parseNominal(r[2]),
+              keluar: parseNominal(r[3])
+            };
+          }
+        }).filter(item => item.tgl !== '-' || item.uraian !== '-');
 
         if (parsed.length === 0) throw new Error('Tidak ada baris data valid');
 
-        const now = new Date();
-        const tglJam = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-        render(parsed, true, `Update: ${tglJam}`);
+        allData = parsed;
+        isLiveSource = true;
+        lastInfoText = `Update: ${tglLabel}`;
       } catch (err) {
         console.warn('Gagal mengambil CSV Google Sheets, memakai data lokal:', err);
-        render(TRANSAKSI_LOKAL, false, 'Update: Data Cadangan Lokal');
+        allData = TRANSAKSI_LOKAL;
+        isLiveSource = false;
+        lastInfoText = 'Update: Data Cadangan Lokal';
       }
+
+      populatePeriodDropdown(allData);
+      renderSelectedPeriod();
     }
+
+    document.getElementById('periodSelect').addEventListener('change', renderSelectedPeriod);
 
     loadKas();
     if (REFRESH_MINUTES > 0) {
