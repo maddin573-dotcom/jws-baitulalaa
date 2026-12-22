@@ -779,7 +779,7 @@
   <div class="controls">
     <button class="ctrl-btn" id="btnFlyer" onclick="toggleFlyerModal()" title="Buka/Tutup Flyer, Video, atau Web">📢 Flyer</button>
     <button class="ctrl-btn" id="btnJumat" onclick="toggleJumatPreview()" title="Buka/Tutup Panel Jumat">🗓 Jumat</button>
-    <button class="ctrl-btn" onclick="triggerTestIqomah()" title="Uji Menunggu Iqomah">▶ Uji Iqomah</button>
+    <button class="ctrl-btn" onclick="triggerTestIqomah()" title="Uji Hitung Mundur Iqomah">▶ Uji Iqomah</button>
     <button class="ctrl-btn" onclick="openSettings()" title="Pengaturan">⚙ Atur</button>
     <button class="ctrl-btn" onclick="toggleFullscreen()" title="Layar Penuh">⛶ Fullscreen</button>
   </div>
@@ -1863,9 +1863,9 @@ web:https://contoh.or.id/info
           if (activePhase.mode === 'adzan') {
             document.getElementById('overlayKicker').textContent = 'WAKTUNYA ADZAN';
             document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
-            document.getElementById('overlayNote').textContent = 'Menuju menunggu Iqomah';
+            document.getElementById('overlayNote').textContent = 'Menuju hitung mundur Iqomah';
           } else if (activePhase.mode === 'iqomah') {
-            document.getElementById('overlayKicker').textContent = 'MENUNGGU IQOMAH';
+            document.getElementById('overlayKicker').textContent = 'MENANTI IQOMAH';
             document.getElementById('overlayTimer').textContent = formatMMSS(activePhase.rem);
             document.getElementById('overlayNote').innerHTML =
               "Saatnya mustajab do'a (HR. Abu Dawud & at-Tirmidzi)" +
